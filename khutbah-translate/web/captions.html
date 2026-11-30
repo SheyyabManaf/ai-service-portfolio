@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khutbah Translation</title>
+<style>
+  :root {
+    --bg: #0f1412;
+    --panel: rgba(10, 14, 12, 0.82);
+    --text: #f4f1e8;
+    --muted: #a9b2ac;
+    --accent: #c9a35a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Naskh Arabic", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    padding: 14px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(201, 163, 90, 0.25);
+  }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: #666; }
+  header .dot.live { background: #4caf7a; box-shadow: 0 0 8px #4caf7a; }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  header .note { margin-left: auto; color: var(--muted); font-size: 12px; }
+  #lines {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 18px;
+  }
+  .cap { opacity: .55; transition: opacity .3s; }
+  .cap:last-child { opacity: 1; }
+  .cap .tgt { font-size: clamp(20px, 5vw, 34px); line-height: 1.35; }
+  .cap .src { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .rtl { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", "Amiri", "Segoe UI", serif; }
+  .ltr { direction: ltr; text-align: left; }
+  .paused { color: var(--accent); font-style: italic; font-size: 18px; }
+
+  /* Overlay mode for OBS: transparent, bottom third, no chrome, big text */
+  body.overlay { background: transparent; }
+  body.overlay header, body.overlay .src { display: none; }
+  body.overlay #lines { justify-content: flex-end; padding: 0 4vw 4vh; gap: 0; }
+  body.overlay .cap { display: none; }
+  body.overlay .cap:last-child {
+    display: block; background: var(--panel); border-radius: 10px;
+    padding: 14px 22px; border-left: 4px solid var(--accent);
+  }
+  body.overlay .cap .tgt { font-size: 4.2vh; }
+  body.overlay .cap.rtl { border-left: none; border-right: 4px solid var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>Khutbah — Live Translation</h1>
+  <span class="note">AI-assisted translation</span>
+</header>
+<div id="lines"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get("overlay")) document.body.classList.add("overlay");
+  const lines = document.getElementById("lines");
+  const dot = document.getElementById("dot");
+  const MAX = 30;
+
+  function add(c) {
+    const div = document.createElement("div");
+    if (c.paused) {
+      div.className = "cap paused";
+      div.textContent = c.tgt_lang === "ar" ? "… الصلاة …" : "… Salah in progress …";
+    } else {
+      const dir = c.tgt_lang === "ar" ? "rtl" : "ltr";
+      div.className = "cap " + dir;
+      const t = document.createElement("div"); t.className = "tgt"; t.textContent = c.tgt;
+      const s = document.createElement("div");
+      s.className = "src " + (c.src_lang === "ar" ? "rtl" : "ltr"); s.textContent = c.src;
+      div.append(t, s);
+    }
+    lines.append(div);
+    while (lines.children.length > MAX) lines.firstChild.remove();
+    lines.scrollTop = lines.scrollHeight;
+  }
+
+  function connect() {
+    const es = new EventSource("/events");
+    es.onopen = () => dot.classList.add("live");
+    es.onmessage = (e) => add(JSON.parse(e.data));
+    es.onerror = () => { dot.classList.remove("live"); };
+  }
+  connect();
+</script>
+</body>
+</html>
