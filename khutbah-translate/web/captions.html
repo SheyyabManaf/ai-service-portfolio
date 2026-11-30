@@ -36,6 +36,8 @@
   .cap:last-child { opacity: 1; }
   .cap .tgt { font-size: clamp(20px, 5vw, 34px); line-height: 1.35; }
   .cap .src { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .cap .ref { font-size: 13px; color: var(--accent); margin-top: 6px; letter-spacing: .02em; }
+  body.overlay .cap .ref { font-size: 2vh; }
   .rtl { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", "Amiri", "Segoe UI", serif; }
   .ltr { direction: ltr; text-align: left; }
 
@@ -74,7 +76,12 @@
       const t = document.createElement("div"); t.className = "tgt"; t.textContent = c.tgt;
       const s = document.createElement("div");
       s.className = "src " + (c.src_lang === "ar" ? "rtl" : "ltr"); s.textContent = c.src;
-      div.append(t, s);
+      div.append(t);
+      if (c.ref) {
+        const r = document.createElement("div"); r.className = "ref ltr"; r.textContent = c.ref;
+        div.append(r);
+      }
+      div.append(s);
     }
     lines.append(div);
     while (lines.children.length > MAX) lines.firstChild.remove();

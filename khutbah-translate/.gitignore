@@ -1,3 +1,4 @@
 data/raw/*.wav
 data/raw/*.info.json
 __pycache__/
+data/quran/

@@ -42,6 +42,10 @@ def main() -> None:
         from khutbah.translate import Translator
 
         tr = Translator(a.llm)
+    from khutbah.pipeline import Captioner
+    from khutbah.quran import QuranIndex
+
+    cap_maker = Captioner(tr, QuranIndex())
 
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     clock = a.start  # when the machine is free again (seconds on the recording's timeline)
@@ -52,17 +56,19 @@ def main() -> None:
             t0 = time.time()
             t = asr.transcribe(u.audio)
             asr_s = time.time() - t0
-            translation, mt_s = "", 0.0
-            if tr and t.text and not t.suspicious:
+            translation, ref, mt_s = "", None, 0.0
+            if t.text and not t.suspicious:
                 t1 = time.time()
-                translation = tr.translate(t.text, t.lang)
+                cap = cap_maker.caption(t.text, t.lang)
                 mt_s = time.time() - t1
+                if cap:
+                    translation, ref = cap["tgt"], cap["ref"]
             clock = begin + asr_s + mt_s
             delay = clock - u.end
             delays.append(delay)
             row = {
                 "start": round(u.start, 2), "end": round(u.end, 2), "lang": t.lang, "lang_p": t.lang_p,
-                "src": t.text, "tgt": translation, "suspicious": t.suspicious,
+                "src": t.text, "tgt": translation, "ref": ref, "suspicious": t.suspicious,
                 "asr_s": round(asr_s, 2), "mt_s": round(mt_s, 2), "shown_at": round(clock, 2),
                 "delay": round(delay, 2),
             }
@@ -71,8 +77,8 @@ def main() -> None:
             m, s = divmod(int(u.start), 60)
             flag = " [SKIP]" if t.suspicious else ""
             print(f"[{m:2d}:{s:02d}] {t.lang} +{delay:4.1f}s{flag} {t.text}", flush=True)
-            if translation:
-                print(f"           → {translation}", flush=True)
+            if translation or ref:
+                print(f"           → {translation}" + (f"  [{ref}]" if ref else ""), flush=True)
 
     if delays:
         q = sorted(delays)

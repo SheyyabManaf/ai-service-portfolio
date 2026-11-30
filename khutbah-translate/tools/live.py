@@ -64,6 +64,10 @@ def main() -> None:
     print("loading models…", flush=True)
     asr = SpeechRecognizer(a.asr)
     tr = Translator(a.llm)
+    from khutbah.pipeline import Captioner
+    from khutbah.quran import QuranIndex
+
+    cap_maker = Captioner(tr, QuranIndex())
     hub = CaptionHub()
     serve(hub, port=a.port)
     print(f"captions at http://0.0.0.0:{a.port}/  (overlay: /?overlay=1)", flush=True)
@@ -77,12 +81,15 @@ def main() -> None:
             t = asr.transcribe(u.audio)
             if t.suspicious or not t.text:
                 continue  # hide garbage (e.g. repeated phrases during recitation)
-            tgt = tr.translate(t.text, t.lang)
+            cap = cap_maker.caption(t.text, t.lang)
+            if not cap or not cap["tgt"]:
+                continue
+            cap["start"] = u.start
+            hub.publish(cap)
             delay = (time.time() - clock0) - u.end
-            hub.publish({"src": t.text, "src_lang": t.lang, "tgt": tgt,
-                         "tgt_lang": "en" if t.lang == "ar" else "ar", "start": u.start})
             m, s = divmod(int(u.start), 60)
-            print(f"[{m:2d}:{s:02d}] {t.lang} +{delay:.1f}s  {t.text}\n          → {tgt}", flush=True)
+            ref = f"  [{cap['ref']}]" if cap["ref"] else ""
+            print(f"[{m:2d}:{s:02d}] {t.lang} +{delay:.1f}s  {t.text}\n          → {cap['tgt']}{ref}", flush=True)
 
     threading.Thread(target=worker, daemon=True).start()
 
