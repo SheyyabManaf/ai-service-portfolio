@@ -17,7 +17,7 @@ class Transcript:
     lang: str
     lang_p: float  # confidence of ar-vs-en decision (0.5 – 1.0)
     text: str
-    suspicious: bool  # looks like a hallucination (e.g. during salah)
+    suspicious: bool  # looks like a hallucination (e.g. repeated phrase); hidden from screens
 
 
 class SpeechRecognizer:

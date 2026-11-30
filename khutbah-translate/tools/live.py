@@ -24,7 +24,6 @@ from khutbah.audio import SR, StreamSegmenter, load_wav  # noqa: E402
 from khutbah.server import CaptionHub, serve  # noqa: E402
 
 CHUNK_S = 0.5
-SALAH_STREAK = 3  # this many suspicious sentences in a row → assume salah/recitation
 
 
 def file_source(path: str, start: float, end: float | None):
@@ -73,17 +72,11 @@ def main() -> None:
     clock0 = time.time() - a.start
 
     def worker():
-        streak, paused = 0, False
         while True:
             u = work.get()
             t = asr.transcribe(u.audio)
             if t.suspicious or not t.text:
-                streak += 1
-                if streak >= SALAH_STREAK and not paused:
-                    paused = True
-                    hub.publish({"paused": True, "tgt_lang": "en" if t.lang == "ar" else "ar"})
-                continue
-            streak, paused = 0, False
+                continue  # hide garbage (e.g. repeated phrases during recitation)
             tgt = tr.translate(t.text, t.lang)
             delay = (time.time() - clock0) - u.end
             hub.publish({"src": t.text, "src_lang": t.lang, "tgt": tgt,

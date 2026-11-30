@@ -38,7 +38,6 @@
   .cap .src { font-size: 14px; color: var(--muted); margin-top: 4px; }
   .rtl { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", "Amiri", "Segoe UI", serif; }
   .ltr { direction: ltr; text-align: left; }
-  .paused { color: var(--accent); font-style: italic; font-size: 18px; }
 
   /* Overlay mode for OBS: transparent, bottom third, no chrome, big text */
   body.overlay { background: transparent; }
@@ -69,10 +68,7 @@
 
   function add(c) {
     const div = document.createElement("div");
-    if (c.paused) {
-      div.className = "cap paused";
-      div.textContent = c.tgt_lang === "ar" ? "… الصلاة …" : "… Salah in progress …";
-    } else {
+    {
       const dir = c.tgt_lang === "ar" ? "rtl" : "ltr";
       div.className = "cap " + dir;
       const t = document.createElement("div"); t.className = "tgt"; t.textContent = c.tgt;
