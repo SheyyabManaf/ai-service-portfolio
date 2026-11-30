@@ -21,7 +21,7 @@ Audio is not committed; re-download with:
 | 1473150774969551 | 2026-11-27 | 28 min | English talk; Arabic du'a 21:20–22:00; salah from ~23:30 |
 | 1888643862155193 | 2026-11-27 | 43 min | Arabic throughout |
 | 3523060641363828 | 2026-11-20 | 36 min | Arabic throughout |
-| 1799254781124855 | 2026-11-06 | 41 min | (mapping) |
+| 1799254781124855 | 2026-11-06 | 41 min | Arabic throughout (brief English at 18:00, 37:00, 38:00) |
 
 ## Tools
 - `tools/langmap.py` – Arabic/English timeline of a recording (`data/langmap/`)
