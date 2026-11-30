@@ -63,13 +63,23 @@ Audio is not committed; re-download with:
 In the cloud dev environment set `HF_HUB_DISABLE_XET=1` for downloads and
 `HF_HUB_OFFLINE=1` once models are cached.
 
-## Findings so far
-- Whisper large-v3-turbo transcribes the Imam's Arabic very accurately (minor name/spelling slips).
-- The Imam mixes Fusha with Levantine colloquial — the translator must handle dialect.
-- Translation: Qwen3 14B is the best of five local models (3B–14B); smaller models invent text or
-  output the wrong language. A safety check rejects bad output (wrong script, CJK, run-on repetition)
-  and shows nothing rather than garbage.
-- Qur'an quotes are looked up, not translated: 6/6 test quotes found (Arabic and English), no false
-  matches on 93 ordinary sentences, < 1 ms per sentence.
+## Findings so far — preliminary, small samples, not independently reviewed
+One Imam, recordings taken from Facebook (not the mixer feed), scored by the developer (not a
+native bilingual reviewer). Treat these as early signals, not results.
+
+- Speech-to-text: on **one 3-minute sample**, Whisper large-v3-turbo got most sentences right with
+  small name/spelling slips. Not yet measured on full khutbahs.
+- The Imam mixes Fusha with Levantine colloquial; dialect phrases were the most common translation errors.
+- Translation: on **39 sentences from 2 khutbahs**, Qwen3 14B looked best of five local models (3B–14B);
+  smaller models sometimes invented text or answered in the wrong language. A safety check rejects
+  output in the wrong script / CJK / run-on repetition and shows nothing instead.
+- Qur'an lookup: found **6 hand-picked quotes** and flagged no ordinary sentence among 93 as a verse.
+  Recall (how many quoted verses it misses) is **unknown** until someone lists every quote in a khutbah.
+- Live speed on a GPU has **not been measured**; on this 4-core CPU it falls far behind real time.
 - Captions continue through salah (by request); garbage lines (repeated phrases) are hidden.
-- On a 4-core CPU (no GPU) everything runs far slower than real time: a GPU is needed for live use.
+
+## Evaluation still needed before showing captions in the masjid
+1. Transcribe all three Arabic khutbahs in full (~2 h).
+2. Bilingual reviewer scores a few hundred sentences: correct / minor / meaning changed / harmful.
+3. Reviewer lists every Qur'an and hadith quote → measure what the lookup catches and misses.
+4. Shadow pilot: run silently at the masjid for 3–4 Fridays (ideally several khateebs), logs only.
