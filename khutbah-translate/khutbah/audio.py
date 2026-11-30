@@ -82,21 +82,36 @@ class StreamSegmenter:
 
     def feed(self, chunk: np.ndarray) -> list[Utterance]:
         self.buf = np.concatenate([self.buf, chunk])
-        spans = get_speech_timestamps(self.buf, self.opts)
-        out, cut = [], 0
-        for i, ts in enumerate(spans):
-            s, e = ts["start"], ts["end"]
-            silence_after = (spans[i + 1]["start"] if i + 1 < len(spans) else len(self.buf)) - e
-            long_enough = e - s >= self.min_len or silence_after >= 2 * self.pause
-            if (silence_after >= self.pause and long_enough) or e - s >= self.max_len - SR // 2:
-                if e - s >= int(0.4 * SR):
-                    out.append(Utterance(self.t0 + s / SR, self.t0 + e / SR, self.buf[s:e].copy()))
-                cut = e
+        spans = [[t["start"], t["end"]] for t in get_speech_timestamps(self.buf, self.opts)]
+        if not spans:
+            if len(self.buf) > SR:
+                self._drop(len(self.buf) - SR // 2)  # only silence so far: keep a short tail
+            return []
+        # A span followed by another span is finished: the VAD already saw a pause.
+        # The last span is finished once the trailing silence (beyond padding) is long enough.
+        last_done = len(self.buf) - spans[-1][1] >= self.pause // 2
+        done = spans if last_done else spans[:-1]
+        # Join short pieces with their neighbour, as the offline splitter does.
+        merged: list[list[int]] = []
+        for s, e in done:
+            if merged and ((merged[-1][1] - merged[-1][0]) < self.min_len or (e - s) < self.min_len) \
+                    and e - merged[-1][0] <= self.max_len:
+                merged[-1][1] = e
             else:
-                break  # wait for this sentence to finish
-        if not spans and len(self.buf) > SR:
-            cut = len(self.buf) - SR // 2  # only silence so far: keep a short tail
-        if cut:
-            self.buf = self.buf[cut:]
-            self.t0 += cut / SR
+                merged.append([s, e])
+        # Hold back a trailing short piece briefly (≤1.5 s) in case the next words join it.
+        if merged and not last_done and merged[-1][1] - merged[-1][0] < self.min_len \
+                and len(self.buf) - merged[-1][1] < int(1.5 * SR):
+            merged.pop()
+        out = [
+            Utterance(self.t0 + s / SR, self.t0 + e / SR, self.buf[s:e].copy())
+            for s, e in merged
+            if e - s >= int(0.4 * SR)
+        ]
+        if merged:
+            self._drop(merged[-1][1])
         return out
+
+    def _drop(self, n: int) -> None:
+        self.buf = self.buf[n:]
+        self.t0 += n / SR
