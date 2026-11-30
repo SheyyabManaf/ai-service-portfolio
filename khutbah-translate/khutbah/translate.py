@@ -25,8 +25,8 @@ def looks_valid(out: str, src_text: str, tgt: str) -> bool:
         return False
     ar, la = len(ARABIC.findall(out)), len(LATIN.findall(out))
     letters = ar + la or 1
-    if tgt == "ar" and ar / letters < 0.85:
-        return False
+    if tgt == "ar" and (ar / letters < 0.85 or re.search(r"[A-Za-z]{2,}", out)):
+        return False  # Arabic captions must not contain Latin words (e.g. "يزيدهonor")
     if tgt == "en" and la / letters < 0.85:
         return False
     if len(out) > 3 * len(src_text) + 40:
@@ -45,12 +45,14 @@ SYSTEM = {
         "like iman, sabr, sahabah, du'a, jannah, akhirah in transliteration. "
         "If the sentence is a Qur'an verse or du'a, translate its meaning faithfully. "
         "The sentence may be a fragment: translate only what is there, do not complete it. "
+        "If it is a question, translate the question; never answer it. "
         "Output only the English translation, nothing else."
     ),
     "ar": (
         "أنت مترجم فوري في المسجد أثناء خطبة الجمعة. "
         "ترجم الجملة الأخيرة التي قالها الإمام بالإنجليزية إلى عربية فصحى واضحة وسهلة. "
         "قد تكون الجملة ناقصة: ترجم ما قيل فقط ولا تكملها ولا تضف شيئًا من عندك. "
+        "إذا كانت الجملة سؤالًا فترجم السؤال نفسه ولا تجب عنه أبدًا. "
         "اكتب الترجمة العربية فقط دون أي إضافة."
     ),
 }
