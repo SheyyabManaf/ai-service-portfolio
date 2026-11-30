@@ -7,6 +7,35 @@ from collections import deque
 
 NAMES = {"ar": "Arabic", "en": "English"}
 
+ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+LATIN = re.compile(r"[A-Za-z]")
+CJK = re.compile(r"[\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]")  # + Cyrillic
+NOTE = re.compile(r"\s*\((?:note|translation)[^)]*\)?.*$|\s*(?:note|translation)\s*:.*$", re.I | re.S)
+
+
+def clean(reply: str) -> str:
+    reply = re.sub(r"<think>.*?</think>", "", reply, flags=re.S)
+    reply = NOTE.sub("", reply).strip()
+    return reply.strip('"“”«» ').strip()
+
+
+def looks_valid(out: str, src_text: str, tgt: str) -> bool:
+    """Catch the failure modes we saw: wrong script, CJK, run-on repetition, commentary."""
+    if not out or CJK.search(out):
+        return False
+    ar, la = len(ARABIC.findall(out)), len(LATIN.findall(out))
+    letters = ar + la or 1
+    if tgt == "ar" and ar / letters < 0.85:
+        return False
+    if tgt == "en" and la / letters < 0.85:
+        return False
+    if len(out) > 3 * len(src_text) + 40:
+        return False
+    words = out.split()
+    if len(words) >= 8 and len(set(words)) / len(words) < 0.4:  # stuck repeating
+        return False
+    return True
+
 SYSTEM = {
     "en": (
         "You are a live interpreter at a masjid during the Friday khutbah. "
@@ -21,7 +50,6 @@ SYSTEM = {
     "ar": (
         "أنت مترجم فوري في المسجد أثناء خطبة الجمعة. "
         "ترجم الجملة الأخيرة التي قالها الإمام بالإنجليزية إلى عربية فصحى واضحة وسهلة. "
-        "إذا كانت الجملة ترجمة لآية قرآنية أو حديث معروف، فاكتب النص العربي الأصلي إن كنت متأكدًا منه. "
         "قد تكون الجملة ناقصة: ترجم ما قيل فقط ولا تكملها ولا تضف شيئًا من عندك. "
         "اكتب الترجمة العربية فقط دون أي إضافة."
     ),
@@ -43,19 +71,28 @@ class Translator:
         # Qwen3 "thinks" out loud by default; switch that off for speed.
         self.no_think = "qwen3" in os.path.basename(model_path).lower()
 
-    def translate(self, text: str, src: str) -> str:
-        tgt = "en" if src == "ar" else "ar"
+    def _ask(self, text: str, tgt: str, with_context: bool) -> str:
         # Earlier sentences go in the system message as background, so the model
         # never mistakes them for the text to translate.
         system = SYSTEM[tgt]
-        if self.context:
+        if with_context and self.context:
             system += "\n\nWhat the Imam said just before (background only):\n" + "\n".join(self.context)
         user = text + (" /no_think" if self.no_think else "")
         out = self.llm.create_chat_completion(
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=0.0,
-            max_tokens=min(400, 20 + len(text) * 2),
+            repeat_penalty=1.1,
+            max_tokens=min(400, 30 + len(text) * 2),
         )
+        return clean(out["choices"][0]["message"]["content"])
+
+    def translate(self, text: str, src: str) -> str:
+        """Translate into the other language; returns "" rather than garbage."""
+        tgt = "en" if src == "ar" else "ar"
+        out = self._ask(text, tgt, with_context=True)
+        if not looks_valid(out, text, tgt):
+            out = self._ask(text, tgt, with_context=False)
+            if not looks_valid(out, text, tgt):
+                out = ""
         self.context.append(text)
-        reply = out["choices"][0]["message"]["content"]
-        return re.sub(r"<think>.*?</think>", "", reply, flags=re.S).strip()
+        return out
