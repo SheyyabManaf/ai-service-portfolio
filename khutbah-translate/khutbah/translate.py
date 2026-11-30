@@ -1,6 +1,8 @@
 """Arabic <-> English translation with a small local language model (llama.cpp)."""
 from __future__ import annotations
 
+import os
+import re
 from collections import deque
 
 NAMES = {"ar": "Arabic", "en": "English"}
@@ -19,7 +21,8 @@ SYSTEM = {
     "ar": (
         "أنت مترجم فوري في المسجد أثناء خطبة الجمعة. "
         "ترجم الجملة الأخيرة التي قالها الإمام بالإنجليزية إلى عربية فصحى واضحة وسهلة. "
-        "قد تكون الجملة ناقصة: ترجم ما قيل فقط ولا تكملها. "
+        "إذا كانت الجملة ترجمة لآية قرآنية أو حديث معروف، فاكتب النص العربي الأصلي إن كنت متأكدًا منه. "
+        "قد تكون الجملة ناقصة: ترجم ما قيل فقط ولا تكملها ولا تضف شيئًا من عندك. "
         "اكتب الترجمة العربية فقط دون أي إضافة."
     ),
 }
@@ -37,17 +40,22 @@ class Translator:
             verbose=False,
         )
         self.context: deque[str] = deque(maxlen=2)  # previous source sentences
+        # Qwen3 "thinks" out loud by default; switch that off for speed.
+        self.no_think = "qwen3" in os.path.basename(model_path).lower()
 
     def translate(self, text: str, src: str) -> str:
         tgt = "en" if src == "ar" else "ar"
-        user = text
+        # Earlier sentences go in the system message as background, so the model
+        # never mistakes them for the text to translate.
+        system = SYSTEM[tgt]
         if self.context:
-            prev = "\n".join(self.context)
-            user = f"(Previous sentences, for context only — do not translate:)\n{prev}\n\n(Translate this:)\n{text}"
+            system += "\n\nWhat the Imam said just before (background only):\n" + "\n".join(self.context)
+        user = text + (" /no_think" if self.no_think else "")
         out = self.llm.create_chat_completion(
-            messages=[{"role": "system", "content": SYSTEM[tgt]}, {"role": "user", "content": user}],
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             temperature=0.0,
             max_tokens=min(400, 20 + len(text) * 2),
         )
         self.context.append(text)
-        return out["choices"][0]["message"]["content"].strip()
+        reply = out["choices"][0]["message"]["content"]
+        return re.sub(r"<think>.*?</think>", "", reply, flags=re.S).strip()
