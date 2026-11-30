@@ -1,0 +1,3 @@
+data/raw/*.wav
+data/raw/*.info.json
+__pycache__/
