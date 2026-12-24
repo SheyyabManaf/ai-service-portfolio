@@ -3,7 +3,7 @@
   var S = JSON.parse(localStorage.getItem('S') || 'null') || {
     city: 'الرياض', lat: 24.7136, lng: 46.6753, elevation: 0, method: 'umm_al_qura', hanafi: false, highLat: 'middle',
     adj: [0, 0, 0, 0, 0, 0], adhanOn: [true, true, true, true, true], adhanVol: [55, 70, 70, 70, 70],
-    adhanUrl: 'https://youtu.be/iu35ZxDm5xo', adhanUri: '', adhanName: '', fajrUri: '', fajrName: '', morningOn: true, morningUrl: '', morningOffset: -30,
+    adhanSound: 'builtin', adhanUrl: 'https://youtu.be/iu35ZxDm5xo', adhanUri: '', adhanName: '', fajrUri: '', fajrName: '', morningOn: true, morningUrl: '', morningOffset: -30,
     eveningOn: true, eveningUrl: '', eveningOffset: -45, azkarVol: 60, lang: 'ar', clock24: false, hijriOffset: 0,
     hijriAtMaghrib: false, wallpaperMinutes: 10, nightDim: true, nightDimAfterIsha: 60, nightDimBeforeFajr: 30,
     keepScreenOn: true, remoteOn: true, remoteToken: 'k7m2qa', adhanMaster: true, themeMode: 'auto', weatherOn: true, tempUnit: 'auto',

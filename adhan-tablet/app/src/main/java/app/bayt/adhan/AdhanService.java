@@ -105,6 +105,7 @@ public class AdhanService extends Service {
 
         String uriStr = "fajr".equals(key) && s.optString("fajrUri").length() > 0
             ? s.optString("fajrUri") : s.optString("adhanUri");
+        if (uriStr.isEmpty()) uriStr = builtinAdhan(this);
         boolean fallback = uriStr.isEmpty();
         Uri uri = fallback ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) : Uri.parse(uriStr);
 
@@ -126,6 +127,25 @@ public class AdhanService extends Service {
         Actions.emit("adhan", key);
         if (Actions.mainVisible || Actions.canStartFromBackground(this)) Actions.openMain(this, "adhan", key);
         handler.postDelayed(stopper, fallback ? FALLBACK_MS : MAX_MS);
+    }
+
+    /** The adhan built into the app (Najee Qazaz, Al-Aqsa), copied once to app storage; "" if unavailable. */
+    static String builtinAdhan(Context c) {
+        java.io.File f = new java.io.File(c.getFilesDir(), "adhan_qazaz.mp3");
+        try {
+            long size = c.getAssets().openFd("adhan/qazaz.mp3").getLength();
+            if (f.length() == size) return Uri.fromFile(f).toString();
+        } catch (Exception ignored) { /* compressed asset: just copy */ }
+        try (java.io.InputStream in = c.getAssets().open("adhan/qazaz.mp3");
+             java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+            return Uri.fromFile(f).toString();
+        } catch (Exception e) {
+            Log.w(TAG, "cannot unpack the built-in adhan", e);
+            return "";
+        }
     }
 
     private void playAzkar(JSONObject s, String key) {

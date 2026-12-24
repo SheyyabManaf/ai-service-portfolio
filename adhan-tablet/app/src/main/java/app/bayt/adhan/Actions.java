@@ -39,7 +39,7 @@ public final class Actions {
             JSONObject s = app.bayt.adhan.Settings.load(c);
             boolean hasFile = s.optString("adhanUri").length() > 0 || ("fajr".equals(key) && s.optString("fajrUri").length() > 0);
             String url = s.optString("adhanUrl").trim();
-            if (!hasFile && !url.isEmpty() && (mainVisible || canStartFromBackground(c))) {
+            if (!hasFile && "youtube".equals(s.optString("adhanSound")) && !url.isEmpty() && (mainVisible || canStartFromBackground(c))) {
                 // no recording chosen: play the YouTube adhan on the screen (the alarm sound is the fallback)
                 QuranService.stop(c);
                 c.stopService(new Intent(c, AdhanService.class));

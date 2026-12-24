@@ -1,7 +1,7 @@
 // Renders the UI with mock data and saves screenshots: node shoot.js <www dir> <fixture.json> <out dir>
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const [www, fixture, out] = process.argv.slice(2);
+const [www, fixture, out, only] = process.argv.slice(2);
 const days = fs.readFileSync(fixture, 'utf8');
 const mock = fs.readFileSync(path.join(__dirname, 'mock-native.js'), 'utf8');
 const shots = [
@@ -31,12 +31,14 @@ const shots = [
   { name: 'settings-quran-yt', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both', quranSource: 'youtube' }, act: "App.show('settings'); document.querySelectorAll('.card h3')[5].scrollIntoView()" },
   { name: 'quran-search-en', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('quran'); var i=document.getElementById('qSearch'); i.value='ka'; i.dispatchEvent(new Event('input'))" },
   { name: 'quran-search-ar', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('quran'); var i=document.getElementById('qSearch'); i.value='النا'; i.dispatchEvent(new Event('input'))" },
+  { name: 'settings-adhan', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('settings'); setTimeout(function(){document.getElementById('adhanSound').scrollIntoView({block:'center'})},50)" },
   { name: 'azkar', time: '2026-12-24T06:00:00+03:00', act: "Bayt.onNative('azkar','morning')" },
 ];
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
   for (const s of shots) {
+    if (only && s.name !== only) continue;
     const ctx = await browser.newContext({ viewport: { width: s.w || 1280, height: s.h || 800 }, timezoneId: 'Asia/Riyadh', locale: 'ar-SA' });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(s.name + ': ' + e.message));

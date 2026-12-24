@@ -35,6 +35,7 @@ public final class Settings {
             // adhan per prayer: enabled + volume (0-100). Order: fajr, dhuhr, asr, maghrib, isha
             s.put("adhanOn", new JSONArray(new boolean[]{true, true, true, true, true}));
             s.put("adhanVol", new JSONArray(new int[]{85, 100, 100, 100, 100})); // YouTube adhans are mixed quieter than the Quran MP3s
+            s.put("adhanSound", "builtin"); // builtin (Najee Qazaz, Al-Aqsa) or youtube; a chosen file wins over both
             s.put("adhanUrl", "https://youtu.be/iu35ZxDm5xo"); // YouTube adhan, used when no file is chosen
             s.put("adhanUri", "");      // content:// uri chosen by the user ("" = built-in fallback)
             s.put("adhanName", "");
@@ -109,6 +110,11 @@ public final class Settings {
             for (int i = 0; names != null && i < names.length(); i++) {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
+            }
+            if (!s.has("adhanSound")) {
+                // 1.9: the YouTube adhan was too quiet; use the built-in Najee Qazaz recording
+                s.put("adhanSound", "builtin");
+                changed = true;
             }
             if (!s.has("volV2")) {
                 // 1.8: louder adhan by default (it sounded much quieter than the Quran)

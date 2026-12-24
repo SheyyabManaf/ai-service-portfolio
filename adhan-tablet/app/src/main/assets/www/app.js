@@ -236,7 +236,7 @@
 
     // setup reminder / adhan switched off
     var master = App.S.adhanMaster !== false;
-    $('setupNote').hidden = master && (!!App.S.adhanUri || !!App.S.adhanUrl);
+    $('setupNote').hidden = master;
     $('setupNote').textContent = master ? t('chooseAdhan') : t('adhanOffNote');
     $('setupNote').classList.toggle('warn', !master);
     $('adhanSwIco').textContent = master ? '🔔' : '🔕';
