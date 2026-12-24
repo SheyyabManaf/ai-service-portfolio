@@ -70,6 +70,7 @@ public final class Settings {
             s.put("lang", "both");          // ar, en, or both (English with Arabic names)
             s.put("langV2", true);
             s.put("quranV2", true);
+            s.put("methodV2", true);
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
@@ -108,12 +109,40 @@ public final class Settings {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
             }
+            if (!s.has("methodV2")) {
+                // 1.7: in North America use ISNA with Hanafi Asr (matches local masjid timetables) instead of the Umm al-Qura default
+                double la = s.optDouble("lat", 0), lo = s.optDouble("lng", 0);
+                if (la > 14 && la < 72 && lo > -170 && lo < -50 && "umm_al_qura".equals(s.optString("method"))) {
+                    s.put("method", "isna");
+                    s.put("hanafi", true);
+                }
+                s.put("methodV2", true);
+                changed = true;
+            }
             if (!s.has("quranV2")) { s.put("quranSource", "folder"); s.put("quranV2", true); changed = true; } // 1.5: Yassin Al-Jazairi by default
             if (!s.has("langV2")) { s.put("lang", "both"); s.put("langV2", true); changed = true; } // 1.5: bilingual by default
             if (changed) p.edit().putString(KEY, s.toString()).apply();
             return s;
         } catch (JSONException e) {
             return d;
+        }
+    }
+
+    /** The usual calculation method for a country (ISO code), used when the location is set. */
+    public static String methodForCountry(String cc) {
+        if (cc == null) return null;
+        switch (cc.toUpperCase(java.util.Locale.US)) {
+            case "US": case "CA": return "isna";
+            case "SA": case "YE": case "BH": return "umm_al_qura";
+            case "EG": case "SD": case "LY": case "SY": case "LB": case "IQ": case "JO": case "PS": return "egypt";
+            case "PK": case "IN": case "BD": case "AF": return "karachi";
+            case "AE": return "dubai";
+            case "KW": return "kuwait";
+            case "QA": return "qatar";
+            case "SG": case "MY": case "ID": case "BN": return "singapore";
+            case "TR": return "turkey";
+            case "FR": return "uoif";
+            default: return "mwl";
         }
     }
 

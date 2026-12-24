@@ -322,6 +322,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override public void run() {
                 String city = String.format(Locale.US, "%.4f, %.4f", l.getLatitude(), l.getLongitude());
+                String country = null;
                 try {
                     boolean ar = "ar".equals(Settings.load(MainActivity.this).optString("lang"));
                     Geocoder g = new Geocoder(MainActivity.this, ar ? new Locale("ar") : Locale.ENGLISH);
@@ -332,6 +333,7 @@ public class MainActivity extends Activity {
                         String name = ad.getLocality() != null ? ad.getLocality()
                             : ad.getSubAdminArea() != null ? ad.getSubAdminArea() : ad.getAdminArea();
                         if (name != null) city = name;
+                        country = ad.getCountryCode();
                     }
                 } catch (Exception ignored) { }
                 try {
@@ -340,6 +342,8 @@ public class MainActivity extends Activity {
                     patch.put("lng", Math.round(l.getLongitude() * 10000) / 10000.0);
                     if (l.hasAltitude()) patch.put("elevation", Math.max(0, Math.round(l.getAltitude())));
                     patch.put("city", city);
+                    String m = Settings.methodForCountry(country);
+                    if (m != null) patch.put("method", m); // the method used locally (ISNA in North America)
                     Settings.merge(MainActivity.this, patch);
                 } catch (Exception ignored) { }
                 Scheduler.scheduleNext(MainActivity.this);
