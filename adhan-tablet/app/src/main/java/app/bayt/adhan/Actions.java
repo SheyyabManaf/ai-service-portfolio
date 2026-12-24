@@ -51,6 +51,11 @@ public final class Actions {
     }
 
     public static void startAzkar(Context c, String which) {
+        // A recording saved on the tablet plays natively, even with the screen off.
+        if (app.bayt.adhan.Settings.load(c).optString(which + "Uri").length() > 0) {
+            playAdhan(c, which, false);
+            return;
+        }
         if (mainVisible) {
             emit("azkar", which);
             return;

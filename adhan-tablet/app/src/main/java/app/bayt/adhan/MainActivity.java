@@ -47,7 +47,18 @@ public class MainActivity extends Activity {
     private static final String TAG = "BaytMain";
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
-    private static final int REQ_PICK_ADHAN = 1, REQ_PICK_FAJR = 2, REQ_LOCATION = 3, REQ_NOTIF = 4;
+    private static final int REQ_PICK_ADHAN = 1, REQ_PICK_FAJR = 2, REQ_LOCATION = 3, REQ_NOTIF = 4,
+        REQ_PICK_MORNING = 5, REQ_PICK_EVENING = 6;
+    /** Settings key prefix for each audio picker. */
+    private static String pickKey(int req) {
+        switch (req) {
+            case REQ_PICK_ADHAN: return "adhan";
+            case REQ_PICK_FAJR: return "fajr";
+            case REQ_PICK_MORNING: return "morning";
+            case REQ_PICK_EVENING: return "evening";
+            default: return null;
+        }
+    }
 
     private WebView web;
     private boolean pageReady;
@@ -238,7 +249,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if ((req == REQ_PICK_ADHAN || req == REQ_PICK_FAJR) && res == RESULT_OK && data != null && data.getData() != null) {
+        String key = pickKey(req);
+        if (key != null && res == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
             try {
                 getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -246,9 +258,9 @@ public class MainActivity extends Activity {
                 Log.w(TAG, "no persistable permission", e);
             }
             String name = displayName(uri);
-            boolean fajr = req == REQ_PICK_FAJR;
-            Settings.put(this, fajr ? "fajrUri" : "adhanUri", uri.toString());
-            Settings.put(this, fajr ? "fajrName" : "adhanName", name);
+            Settings.put(this, key + "Uri", uri.toString());
+            Settings.put(this, key + "Name", name);
+            Scheduler.scheduleNext(this);
             sendToPage("settings", "");
         }
     }
@@ -397,21 +409,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String adhanPlaying() {
             String k = AdhanService.playingKey();
-            return k == null ? "" : k;
+            return k == null || AdhanService.isAzkar(k) ? "" : k;
         }
+
+        @JavascriptInterface
+        public String azkarPlaying() {
+            String k = AdhanService.playingKey();
+            return k != null && AdhanService.isAzkar(k) ? k : "";
+        }
+
+        /** Plays the saved morning / evening recording now. */
+        @JavascriptInterface
+        public void playAzkar(String which) { Actions.playAdhan(MainActivity.this, which, false); }
 
         @JavascriptInterface
         public void pickAudio(String which) {
             final Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
-            final int req = "fajr".equals(which) ? REQ_PICK_FAJR : REQ_PICK_ADHAN;
+            final int req = "fajr".equals(which) ? REQ_PICK_FAJR : "morning".equals(which) ? REQ_PICK_MORNING
+                : "evening".equals(which) ? REQ_PICK_EVENING : REQ_PICK_ADHAN;
             runOnUiThread(new Runnable() { @Override public void run() { startActivityForResult(i, req); } });
         }
 
         @JavascriptInterface
         public void clearAudio(String which) {
-            boolean fajr = "fajr".equals(which);
-            Settings.put(MainActivity.this, fajr ? "fajrUri" : "adhanUri", "");
-            Settings.put(MainActivity.this, fajr ? "fajrName" : "adhanName", "");
+            String key = "fajr".equals(which) || "morning".equals(which) || "evening".equals(which) ? which : "adhan";
+            Settings.put(MainActivity.this, key + "Uri", "");
+            Settings.put(MainActivity.this, key + "Name", "");
         }
 
         @JavascriptInterface

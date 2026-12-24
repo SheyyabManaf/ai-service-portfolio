@@ -115,6 +115,9 @@ window.SettingsView = (function () {
     function azk(which, base) {
       var when = App.timeText(today[which]);
       return '<div class="sub"><h4>' + t(which) + ' ' + toggle(which + 'On', S[which + 'On']) + '</h4>' +
+        row(t('s_azkarFile'), '<span class="file">' + esc(S[which + 'Name'] || t('s_noFile')) + '</span>' +
+          '<button class="act" data-pick="' + which + '">' + t('s_choose') + '</button>' +
+          (S[which + 'Uri'] ? '<button class="act ghost" data-clear="' + which + '">' + t('s_clear') + '</button>' : '')) +
         row(t('s_ytLink'), '<input type="url" id="' + which + 'Url" dir="ltr" placeholder="' + t('s_ytPlaceholder') + '" value="' + esc(S[which + 'Url']) + '">' +
           '<button class="act" data-play="' + which + '">▶</button>') +
         row(t(base), stepper(which + 'Offset', S[which + 'Offset'], -180, 180, 5), t('s_offsetHint') + ' — ' + t('s_todayAt') + ' ' + when) + '</div>';

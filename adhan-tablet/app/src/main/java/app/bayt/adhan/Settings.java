@@ -39,12 +39,16 @@ public final class Settings {
             s.put("adhanName", "");
             s.put("fajrUri", "");
             s.put("fajrName", "");
-            // azkar (YouTube links are placeholders until the family adds theirs)
+            // azkar: an audio file on the tablet plays first; the YouTube link is the backup
             s.put("morningOn", true);
-            s.put("morningUrl", "");
+            s.put("morningUrl", "https://youtu.be/B11OucjoqSk");
+            s.put("morningUri", "");   // audio file on the tablet (preferred over YouTube)
+            s.put("morningName", "");
             s.put("morningOffset", -30);   // minutes relative to sunrise (negative = before)
             s.put("eveningOn", true);
-            s.put("eveningUrl", "");
+            s.put("eveningUrl", "https://www.youtube.com/watch?v=hetRq6j-0c8");
+            s.put("eveningUri", "");
+            s.put("eveningName", "");
             s.put("eveningOffset", -45);   // minutes relative to sunset (negative = before)
             s.put("azkarVol", 60);
             // display

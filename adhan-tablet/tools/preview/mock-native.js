@@ -21,7 +21,7 @@
       }
       return JSON.stringify(out);
     },
-    getNext: function () { return 'null'; }, testAdhan: function () {}, stopAudio: function () {}, adhanPlaying: function () { return ''; },
+    getNext: function () { return 'null'; }, testAdhan: function () {}, stopAudio: function () {}, adhanPlaying: function () { return ''; }, azkarPlaying: function () { return ''; }, playAzkar: function () {},
     pickAudio: function () {}, clearAudio: function () {}, requestLocation: function () {}, setBrightness: function () {},
     openExternal: function () {}, azkarStart: function () {}, azkarEnd: function () {}, zone: function () { return 'Asia/Riyadh'; },
     status: function () { return JSON.stringify({ notifications: true, exactAlarm: true, fullScreen: false, overlay: false, battery: false, home: false, remoteUrl: 'http://192.168.1.42:8765/k7m2qa/', version: '1.0', android: '14' }); },

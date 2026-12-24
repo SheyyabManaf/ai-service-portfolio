@@ -425,6 +425,12 @@
       $('azkarOverlay').hidden = false;
       App.overlayOpen = true;
       N.setBrightness(-1);
+      if (App.S[which + 'Uri']) {
+        // recording saved on the tablet: Android plays it, this screen only shows it
+        Azkar.showPlaying(which);
+        if (!scheduled) N.playAzkar(which);
+        return;
+      }
       var yt = youtubeId(url);
       if (!yt) {
         $('azkarFrame').innerHTML = '<div class="placeholder">' + t('noAzkarLink') + '</div>';
@@ -453,6 +459,20 @@
       }).catch(function () { Azkar.fallback(url); });
       Azkar.timer = setTimeout(function () { Azkar.close(); }, 90 * MIN);
     },
+    native: false,
+    showPlaying: function (which) {
+      clearTimeout(Azkar.timer);
+      Azkar.which = which;
+      Azkar.native = true;
+      $('azkarTitle').textContent = t(which);
+      $('azkarMsg').textContent = '';
+      $('azkarYoutube').hidden = true;
+      $('azkarFrame').innerHTML = '<div class="placeholder playing"><span class="pulse"></span>' + t('nowPlaying') +
+        '<small>' + (App.S[which + 'Name'] || '') + '</small></div>';
+      $('azkarOverlay').hidden = false;
+      App.overlayOpen = true;
+      N.setBrightness(-1);
+    },
     fallback: function (url) {
       $('azkarMsg').textContent = t('azkarOffline');
       $('azkarYoutube').hidden = false;
@@ -463,7 +483,10 @@
       clearTimeout(Azkar.timer);
       if (Azkar.player && Azkar.player.destroy) { try { Azkar.player.destroy(); } catch (e) { /* ignore */ } }
       Azkar.player = null;
-      if (!$('azkarOverlay').hidden) N.azkarEnd();
+      if (!$('azkarOverlay').hidden) {
+        if (Azkar.native) { if (!silent) N.stopAudio(); } else N.azkarEnd();
+      }
+      Azkar.native = false;
       $('azkarFrame').innerHTML = '';
       $('azkarOverlay').hidden = true;
       App.overlayOpen = !$('adhanOverlay').hidden;
@@ -479,6 +502,8 @@
       else if (type === 'adhan_end') Adhan.close();
       else if (type === 'stop') { Adhan.close(); Azkar.close(); }
       else if (type === 'azkar') Azkar.open(key, true);
+      else if (type === 'azkar_play') Azkar.showPlaying(key);
+      else if (type === 'azkar_end') Azkar.close(true);
       else if (type === 'settings') {
         App.S = JSON.parse(N.getSettings());
         App.reload(); applyLang(); lastMinute = -1;
@@ -489,6 +514,8 @@
         if (App.view === 'settings') window.SettingsView.render();
         var playing = N.adhanPlaying();
         if (playing) Adhan.open(playing); else Adhan.close();
+        var az = N.azkarPlaying();
+        if (az) Azkar.showPlaying(az); else if (Azkar.native) Azkar.close(true);
       }
     },
     back: function () {

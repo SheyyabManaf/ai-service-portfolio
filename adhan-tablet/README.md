@@ -30,8 +30,9 @@ Umm al-Qura Isha is 120 minutes after Maghrib, following the official calendar.
      time zone shown there is right.
    - **الأذان** (Adhan): choose an adhan audio file (MP3) and, if you like, a separate Fajr adhan.
      Until a file is chosen the tablet's alarm sound plays. Use ▶ to test each prayer's volume.
-   - **الأذكار** (Azkar): paste the YouTube links for the morning and evening azkar (a video or a
-     playlist link) and set the minutes from sunrise and sunset.
+   - **الأذكار** (Azkar): choose the morning and evening azkar audio files and set the minutes from
+     sunrise and sunset. A saved file plays offline, even with the screen off; the YouTube link is
+     only used when no file is chosen.
 4. Leave the app open. It keeps the screen on and dims it at night.
 
 ### Phone remote
@@ -42,8 +43,9 @@ fixed address in the router keeps the link working.
 
 ## Notes
 
-- The azkar play from YouTube, so they need internet. If a video does not allow playback inside other
-  apps, the tablet opens it in the YouTube app instead.
+- Audio files can be MP3, M4A or MP4 (the sound track of a video file plays too).
+- Without a file, the azkar play from YouTube and need internet. If a video does not allow playback
+  inside other apps, the tablet opens it in the YouTube app instead.
 - No adhan recording is bundled with the app; choose one you like from the tablet's files.
 
 ## Build

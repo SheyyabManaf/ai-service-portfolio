@@ -22,13 +22,19 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Plays the adhan through the tablet speaker (alarm stream) at the chosen volume. */
+/**
+ * Plays the adhan, or the morning / evening azkar recording, through the tablet speaker
+ * (alarm stream, so it plays even in Do Not Disturb) at the chosen volume.
+ */
 public class AdhanService extends Service {
     private static final String TAG = "BaytAdhan";
     /** Safety limit; a normal adhan is 3-5 minutes. */
     private static final long MAX_MS = 8 * 60 * 1000L;
     /** The system alarm sound (used when no adhan file is chosen yet) plays this long. */
     private static final long FALLBACK_MS = 25 * 1000L;
+    /** Safety limit for an azkar recording. */
+    private static final long AZKAR_MAX_MS = 90 * 60 * 1000L;
+    private boolean azkarMode;
 
     private MediaPlayer player;
     private AudioManager audio;
@@ -41,6 +47,8 @@ public class AdhanService extends Service {
     private static volatile String playing;
 
     public static String playingKey() { return playing; }
+
+    public static boolean isAzkar(String key) { return "morning".equals(key) || "evening".equals(key); }
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
@@ -60,13 +68,14 @@ public class AdhanService extends Service {
         Actions.ensureChannels(this);
         JSONObject s = Settings.load(this);
         boolean ar = !"en".equals(s.optString("lang"));
-        PendingIntent open = PendingIntent.getActivity(this, 30, Actions.mainIntent(this, "adhan", key),
+        boolean az = isAzkar(key);
+        PendingIntent open = PendingIntent.getActivity(this, 30, Actions.mainIntent(this, az ? "azkar_play" : "adhan", key),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent stop = PendingIntent.getBroadcast(this, 31,
             new Intent(this, StopReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(this, Actions.CH_ADHAN)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(ar ? "الأذان — " + Names.prayerAr(key) : "Adhan — " + Names.prayerEn(key))
+            .setContentTitle(az ? Names.azkar(key, ar) : ar ? "الأذان — " + Names.prayerAr(key) : "Adhan — " + Names.prayerEn(key))
             .setContentText(ar ? "اضغط لإظهار الشاشة" : "Tap to open")
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open)
@@ -83,6 +92,11 @@ public class AdhanService extends Service {
 
     private void play(JSONObject s, String key, boolean test) {
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (isAzkar(key)) {
+            playAzkar(s, key);
+            return;
+        }
+        azkarMode = false;
         int idx = Math.max(0, java.util.Arrays.asList(Scheduler.ADHAN_KEYS).indexOf(key));
         JSONArray vols = s.optJSONArray("adhanVol");
         int pct = vols == null ? 70 : vols.optInt(idx, 70);
@@ -111,6 +125,28 @@ public class AdhanService extends Service {
         Actions.emit("adhan", key);
         if (Actions.mainVisible || Actions.canStartFromBackground(this)) Actions.openMain(this, "adhan", key);
         handler.postDelayed(stopper, fallback ? FALLBACK_MS : MAX_MS);
+    }
+
+    private void playAzkar(JSONObject s, String key) {
+        azkarMode = true;
+        String uriStr = s.optString(key + "Uri");
+        if (uriStr.isEmpty()) { stopSelf(); return; }
+        setAlarmVolume(s.optInt("azkarVol", 60));
+        AudioAttributes attrs = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build();
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build();
+        audio.requestAudioFocus(focus);
+        if (!startPlayer(Uri.parse(uriStr), attrs, false)) {
+            Log.w(TAG, "azkar file failed to play: " + uriStr);
+            stopSelf();
+            return;
+        }
+        playing = key;
+        Actions.emit("azkar_play", key);
+        if (Actions.mainVisible || Actions.canStartFromBackground(this)) Actions.openMain(this, "azkar_play", key);
+        handler.postDelayed(stopper, AZKAR_MAX_MS);
     }
 
     private boolean startPlayer(Uri uri, AudioAttributes attrs, boolean loop) {
@@ -166,7 +202,7 @@ public class AdhanService extends Service {
             }
         }
         playing = null;
-        Actions.emit("adhan_end", "");
+        Actions.emit(azkarMode ? "azkar_end" : "adhan_end", "");
         super.onDestroy();
     }
 }

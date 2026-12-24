@@ -15,6 +15,11 @@ public final class Names {
         }
     }
 
+    public static String azkar(String key, boolean ar) {
+        if ("morning".equals(key)) return ar ? "أذكار الصباح" : "Morning azkar";
+        return ar ? "أذكار المساء" : "Evening azkar";
+    }
+
     public static String prayerEn(String key) {
         switch (key) {
             case "fajr": return "Fajr";
