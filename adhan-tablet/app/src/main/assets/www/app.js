@@ -148,6 +148,9 @@
         (next.k === k && next.iso === todayIso ? ' next' : '') + (today.times[k] < nowMs ? ' past' : '');
     });
     if (nowMs < today.times.fajr) $('p_isha').classList.add('current');
+    // "now: Asr time" pill (between sunrise and Dhuhr it is Duha time)
+    var nowKey = nowMs < today.times.fajr ? 'isha' : cur;
+    $('nowPill').textContent = t('nowTime') + ' ' + (nowKey === 'sunrise' ? t('duha') : prayerName(nowKey, todayIso));
     placeDayMark(today, yesterday, tomorrow, nowMs);
 
     if (now.getMinutes() !== lastMinute) {
@@ -246,7 +249,7 @@
     if (nowMs < x.sunrise + 45 * MIN) return 'sunrise';
     if (nowMs < x.dhuhr - 60 * MIN) return 'morning';
     if (nowMs < x.asr) return 'noon';
-    if (nowMs < x.maghrib - 15 * MIN) return 'asr';
+    if (nowMs < x.maghrib) return 'asr';
     if (nowMs < x.isha) return 'maghrib';
     if (nowMs < x.isha + 60 * MIN) return 'isha';
     return 'night';
