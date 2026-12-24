@@ -3,7 +3,7 @@
   var S = JSON.parse(localStorage.getItem('S') || 'null') || {
     city: 'الرياض', lat: 24.7136, lng: 46.6753, elevation: 0, method: 'umm_al_qura', hanafi: false, highLat: 'middle',
     adj: [0, 0, 0, 0, 0, 0], adhanOn: [true, true, true, true, true], adhanVol: [55, 70, 70, 70, 70],
-    adhanUri: '', adhanName: '', fajrUri: '', fajrName: '', morningOn: true, morningUrl: '', morningOffset: -30,
+    adhanUrl: 'https://youtu.be/iu35ZxDm5xo', adhanUri: '', adhanName: '', fajrUri: '', fajrName: '', morningOn: true, morningUrl: '', morningOffset: -30,
     eveningOn: true, eveningUrl: '', eveningOffset: -45, azkarVol: 60, lang: 'ar', clock24: false, hijriOffset: 0,
     hijriAtMaghrib: false, wallpaperMinutes: 10, nightDim: true, nightDimAfterIsha: 60, nightDimBeforeFajr: 30,
     keepScreenOn: true, remoteOn: true, remoteToken: 'k7m2qa', adhanMaster: true, themeMode: 'auto', weatherOn: true, tempUnit: 'auto',
@@ -35,7 +35,7 @@
     quran: function (a, n) { if (a === 'play') window.__Q = n; if (a === 'stop') window.__Q = 0; },
     quranState: function () { return JSON.stringify({ n: window.__Q || 0, playing: !!window.__Q, paused: false, loading: false, reciter: S.quranReciter }); },
     reciters: function () { return JSON.stringify([{ id: '1-1', name: 'إسلام صبحي', kind: 'حفص عن عاصم - مرتل', server: '', list: '' }, { id: '2-1', name: 'مشاري العفاسي', kind: 'حفص عن عاصم - مرتل', server: '', list: '' }]); },
-    quranReport: function () {},
+    quranReport: function () {}, adhanYtEnd: function () {}, adhanFallback: function () {},
     recitersCached: function () { return this.reciters(); }, chooseReciter: function () {},
     setAdhanMaster: function (on) { S.adhanMaster = on; }
   };

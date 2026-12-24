@@ -29,6 +29,8 @@ const shots = [
   { name: 'quran-both', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "Native.quran('play',18); App.show('quran')" },
   { name: 'adhan-both', time: '2026-12-24T15:10:00+03:00', S: { lang: 'both' }, act: "Bayt.onNative('adhan','asr')" },
   { name: 'settings-quran-yt', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both', quranSource: 'youtube' }, act: "App.show('settings'); document.querySelectorAll('.card h3')[5].scrollIntoView()" },
+  { name: 'quran-search-en', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('quran'); var i=document.getElementById('qSearch'); i.value='ka'; i.dispatchEvent(new Event('input'))" },
+  { name: 'quran-search-ar', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('quran'); var i=document.getElementById('qSearch'); i.value='النا'; i.dispatchEvent(new Event('input'))" },
   { name: 'azkar', time: '2026-12-24T06:00:00+03:00', act: "Bayt.onNative('azkar','morning')" },
 ];
 (async () => {

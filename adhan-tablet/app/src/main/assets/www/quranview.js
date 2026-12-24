@@ -14,6 +14,43 @@
   function onFolder() { return App.S.quranSource !== 'youtube' && App.S.quranSource !== 'mp3'; }
   function name(n) { var x = window.SURAHS[n - 1]; return x ? x[ar() ? 0 : 1] : String(n); }
 
+  // ---- search (English or Arabic) ----------------------------------------------------------
+  var searchLang = App.S.lang === 'ar' ? 'ar' : 'en';
+  function normAr(s) {
+    return String(s).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/^سوره\s*/, '').replace(/\s+/g, '');
+  }
+  function normEn(s) { return String(s).toLowerCase().replace(/^surah?\s*/, '').replace(/[^a-z0-9]/g, ''); }
+  function filter() {
+    var q = $('qSearch').value.trim();
+    if (/[\u0600-\u06FF]/.test(q) && searchLang !== 'ar') setSearchLang('ar');
+    var shown = 0;
+    document.querySelectorAll('.qItem').forEach(function (b) {
+      var n = +b.getAttribute('data-surah'), x = window.SURAHS[n - 1], ok = true;
+      if (q) {
+        if (/^\d+$/.test(q)) ok = String(n).indexOf(q) === 0;
+        else if (searchLang === 'ar') ok = normAr(x[0]).indexOf(normAr(q)) >= 0;
+        else ok = normEn(x[1]).indexOf(normEn(q)) >= 0 || normEn(x[1]).replace(/^(al|an|ar|as|at|ad|adh|ash|az|aal)/, '').indexOf(normEn(q)) === 0;
+      }
+      b.hidden = !ok;
+      if (ok) shown++;
+    });
+    $('qNone').hidden = shown > 0;
+    $('qNone').textContent = t('q_none');
+  }
+  function setSearchLang(l) {
+    searchLang = l;
+    $('qSearch').placeholder = l === 'ar' ? '🔍 ابحث عن سورة… (مثال: الكهف)' : '🔍 Search a surah… (e.g. Kahf)';
+    $('qSearch').dir = l === 'ar' ? 'rtl' : 'ltr';
+    $('qSearch').lang = l;
+    document.querySelectorAll('#qLangSeg [data-ql]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-ql') === l); });
+    filter();
+  }
+  $('qSearch').addEventListener('input', filter);
+  $('qLangSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ql]');
+    if (b) { setSearchLang(b.getAttribute('data-ql')); $('qSearch').focus(); }
+  });
+
   function buildList() {
     var key = App.S.lang + '|' + (onYoutube() ? 'yt' : App.S.quranList || '');
     if (built === key) return;
@@ -27,6 +64,7 @@
         (both() ? '<small class="qAr">' + x[0] + '</small>' : '') + '</span></button>';
     });
     $('qList').innerHTML = html;
+    filter();
   }
 
   function state() {
@@ -152,7 +190,7 @@
   $('qStop').onclick = function () { command('stop'); };
 
   window.QuranView = {
-    open: function () { buildList(); render(); $('qMsg').textContent = ''; },
+    open: function () { buildList(); setSearchLang(searchLang); render(); $('qMsg').textContent = ''; },
     update: function () { if (App.view === 'quran') buildList(); render(); },
     /** "play:18", "toggle:0" ... from the phone remote */
     command: function (key) {

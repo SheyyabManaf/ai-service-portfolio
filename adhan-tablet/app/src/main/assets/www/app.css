@@ -327,3 +327,13 @@ body.dim #clockSide, body.dim #nextSide, body.dim #day { background: none; borde
 #prayers .pAr { font-size: 2.3vmin; margin: 0; }
 #prayers li { padding-top: .3vmin; padding-bottom: .4vmin; }
 #day { padding-top: 1.6vmin; }
+
+.qSide { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.qSearch { display: flex; gap: 10px; align-items: center; }
+#qSearch { flex: 1; font: inherit; font-size: 18px; color: var(--sand); background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; padding: 10px 18px; user-select: text; }
+#qSearch:focus { outline: 2px solid var(--tile); }
+#qLangSeg button { font-size: 15px; padding: 8px 14px; }
+#qList { flex: 1; }
+.qItem[hidden] { display: none; }
+#adhanYt { width: min(46vmin, 60vw); aspect-ratio: 16 / 9; margin: 0 auto 3vmin; border-radius: 12px; overflow: hidden; background: #000; }
+#adhanYt iframe, #adhanYtBox { width: 100%; height: 100%; border: 0; }

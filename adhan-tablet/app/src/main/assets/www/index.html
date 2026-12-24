@@ -92,7 +92,14 @@
       <button id="qStop" class="stopBtn" data-t="stop"></button>
       <p id="qMsg" class="help"></p>
     </div>
-    <div id="qList"></div>
+    <div class="qSide">
+      <div class="qSearch">
+        <input id="qSearch" type="search" autocomplete="off">
+        <div class="seg" id="qLangSeg"><button data-ql="en">English</button><button data-ql="ar">عربي</button></div>
+      </div>
+      <div id="qList"></div>
+      <p id="qNone" class="help" hidden></p>
+    </div>
   </div>
 </section>
 
@@ -111,6 +118,7 @@
     <div id="adhanName" class="ovBig"></div>
     <div id="adhanAr" class="arSub big" hidden></div>
     <div id="adhanTime" class="ovTime"></div>
+    <div id="adhanYt" hidden></div>
     <button id="adhanStop" class="stopBtn" data-t="stop"></button>
   </div>
 </div>

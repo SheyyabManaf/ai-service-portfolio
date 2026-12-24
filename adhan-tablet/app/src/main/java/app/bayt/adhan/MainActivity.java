@@ -448,7 +448,19 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String adhanPlaying() {
             String k = AdhanService.playingKey();
+            if (k == null && Actions.ytAdhanKey != null) return Actions.ytAdhanKey;
             return k == null || AdhanService.isAzkar(k) ? "" : k;
+        }
+
+        /** The YouTube adhan finished or was stopped on the screen. */
+        @JavascriptInterface
+        public void adhanYtEnd() { Actions.ytAdhanKey = null; }
+
+        /** The YouTube adhan could not play (offline): use the file or the alarm sound instead. */
+        @JavascriptInterface
+        public void adhanFallback(String key) {
+            Actions.ytAdhanKey = null;
+            Actions.playAdhanNative(MainActivity.this, key, false);
         }
 
         @JavascriptInterface

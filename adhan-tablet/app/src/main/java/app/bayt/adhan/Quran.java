@@ -24,6 +24,8 @@ public final class Quran {
     /** Tried in order when no reciter has been chosen yet. */
     private static final String[] PREFERRED = {"إسلام صبحي", "Islam Sobhi", "مشاري العفاسي", "Mishary", "Alafasy"};
     private static JSONArray surahs;
+    /** Where surahquran.com keeps Yassin Al-Jazairi's files (read from its page on 24 Dec 2026). */
+    static final String YASSIN = "https://archive.org/download/www.elahmad.com_69/";
 
     private Quran() {}
 
@@ -58,8 +60,27 @@ public final class Quran {
      */
     static String folderUrl(Context c, int n) {
         JSONObject s = Settings.load(c);
-        String base = s.optString("quranFolder").trim();
-        if (base.isEmpty()) return null;
+        String page = s.optString("quranFolder").trim();
+        if (page.isEmpty()) return null;
+        if (!page.endsWith("/") && !page.endsWith(".html")) page += "/";
+        String base = page;
+        if (page.contains("surahquran.com")) {
+            // surahquran.com pages are players: the real files are listed in the page as data-base="..."
+            if (page.equals(s.optString("quranFolderPage")) && s.optString("quranFolderBase").length() > 0) {
+                base = s.optString("quranFolderBase");
+            } else {
+                try {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("data-base=\"([^\"]+)\"").matcher(get(page));
+                    if (m.find()) {
+                        base = m.group(1).replace("&amp;", "&");
+                        Settings.merge(c, new JSONObject().put("quranFolderPage", page).put("quranFolderBase", base));
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "cannot read " + page, e);
+                }
+                if (base.equals(page) && page.contains("/mp3/yaseen")) base = YASSIN; // known address of the files
+            }
+        }
         if (!base.endsWith("/")) base += "/";
         String pattern = s.optString("quranPattern");
         if (!pattern.isEmpty() && base.equals(s.optString("quranPatternFor"))) return base + String.format(java.util.Locale.US, pattern, n);
@@ -70,8 +91,8 @@ public final class Quran {
                 return u;
             }
         }
-        Log.w(TAG, "no MP3 found in " + base);
-        return null;
+        Log.w(TAG, "could not check the files in " + base + "; trying 001.mp3 naming");
+        return base.equals(page) && page.contains("surahquran.com") ? null : base + String.format(java.util.Locale.US, "%03d.mp3", n);
     }
 
     private static boolean exists(String url) {
@@ -167,7 +188,7 @@ public final class Quran {
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(20000);
-        h.setRequestProperty("User-Agent", "BaytAdhan/1.4 (Android)");
+        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) BaytAdhan");
         try {
             if (h.getResponseCode() != 200) throw new Exception("HTTP " + h.getResponseCode());
             return readAll(h.getInputStream());

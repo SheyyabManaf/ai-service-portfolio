@@ -35,6 +35,7 @@ public final class Settings {
             // adhan per prayer: enabled + volume (0-100). Order: fajr, dhuhr, asr, maghrib, isha
             s.put("adhanOn", new JSONArray(new boolean[]{true, true, true, true, true}));
             s.put("adhanVol", new JSONArray(new int[]{55, 70, 70, 70, 70}));
+            s.put("adhanUrl", "https://youtu.be/iu35ZxDm5xo"); // YouTube adhan, used when no file is chosen
             s.put("adhanUri", "");      // content:// uri chosen by the user ("" = built-in fallback)
             s.put("adhanName", "");
             s.put("fajrUri", "");

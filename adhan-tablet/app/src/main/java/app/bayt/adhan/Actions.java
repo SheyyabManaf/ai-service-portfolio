@@ -31,7 +31,28 @@ public final class Actions {
         if (l != null) l.onEvent(type, key);
     }
 
+    /** Prayer whose adhan is playing from YouTube on the screen, or null. */
+    public static volatile String ytAdhanKey;
+
     public static void playAdhan(Context c, String key, boolean test) {
+        if (!AdhanService.isAzkar(key)) {
+            JSONObject s = app.bayt.adhan.Settings.load(c);
+            boolean hasFile = s.optString("adhanUri").length() > 0 || ("fajr".equals(key) && s.optString("fajrUri").length() > 0);
+            String url = s.optString("adhanUrl").trim();
+            if (!hasFile && !url.isEmpty() && (mainVisible || canStartFromBackground(c))) {
+                // no recording chosen: play the YouTube adhan on the screen (the alarm sound is the fallback)
+                QuranService.stop(c);
+                c.stopService(new Intent(c, AdhanService.class));
+                ytAdhanKey = key;
+                if (mainVisible) emit("adhan_yt", key); else openMain(c, "adhan_yt", key);
+                return;
+            }
+        }
+        playAdhanNative(c, key, test);
+    }
+
+    /** Plays the chosen file, or the system alarm sound, through AdhanService. */
+    public static void playAdhanNative(Context c, String key, boolean test) {
         Intent i = new Intent(c, AdhanService.class).putExtra("key", key).putExtra("test", test);
         try {
             c.startForegroundService(i);
@@ -44,6 +65,7 @@ public final class Actions {
     }
 
     public static void stopAll(Context c) {
+        ytAdhanKey = null;
         c.stopService(new Intent(c, AdhanService.class));
         QuranService.stop(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

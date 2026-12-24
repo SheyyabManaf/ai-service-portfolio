@@ -166,6 +166,7 @@ public final class RemoteServer {
         JSONObject o = new JSONObject();
         o.put("adhanOn", s.optBoolean("adhanMaster", true));
         String k = AdhanService.playingKey();
+        if (k == null) k = Actions.ytAdhanKey;
         o.put("playing", k == null ? "" : k);
         o.put("quran", new JSONObject(Actions.quranState(c)));
         o.put("last", s.optInt("quranLast", 1));

@@ -109,6 +109,7 @@ window.SettingsView = (function () {
     });
     ad += row(t('s_sound'), '<span class="file">' + esc(S.adhanName || t('s_defaultSound')) + '</span>' +
       '<button class="act" data-pick="adhan">' + t('s_choose') + '</button>' + (S.adhanUri ? '<button class="act ghost" data-clear="adhan">' + t('s_clear') + '</button>' : ''));
+    ad += row(t('s_adhanYt'), '<input type="url" id="adhanUrl" dir="ltr" placeholder="' + t('s_ytPlaceholder') + '" value="' + esc(S.adhanUrl || '') + '">', t('s_adhanYtHint'));
     ad += row(t('s_fajrSound'), '<span class="file">' + esc(S.fajrName || t('s_sameAsAll')) + '</span>' +
       '<button class="act" data-pick="fajr">' + t('s_choose') + '</button>' + (S.fajrUri ? '<button class="act ghost" data-clear="fajr">' + t('s_clear') + '</button>' : ''));
     ad += '<div class="row"><button class="act stopNow" id="stopNow">■ ' + t('stop') + '</button></div>';
@@ -231,6 +232,7 @@ window.SettingsView = (function () {
       if (r) { N.chooseReciter(JSON.stringify(r)); App.S = JSON.parse(N.getSettings()); }
     });
     on('quranSource', 'change', function (e) { save({ quranSource: e.target.value }); render(); });
+    on('adhanUrl', 'change', function (e) { save({ adhanUrl: e.target.value.trim() }); });
     on('quranFolder', 'change', function (e) { save({ quranFolder: e.target.value.trim(), quranPattern: '' }); });
     on('quranPlaylist', 'change', function (e) { save({ quranPlaylist: e.target.value.trim() }); });
     on('tempUnit', 'change', function (e) { save({ tempUnit: e.target.value }); });

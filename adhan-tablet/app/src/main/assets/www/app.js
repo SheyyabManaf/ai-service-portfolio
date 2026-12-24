@@ -236,7 +236,7 @@
 
     // setup reminder / adhan switched off
     var master = App.S.adhanMaster !== false;
-    $('setupNote').hidden = master && !!App.S.adhanUri;
+    $('setupNote').hidden = master && (!!App.S.adhanUri || !!App.S.adhanUrl);
     $('setupNote').textContent = master ? t('chooseAdhan') : t('adhanOffNote');
     $('setupNote').classList.toggle('warn', !master);
     $('adhanSwIco').textContent = master ? '🔔' : '🔕';
@@ -497,10 +497,13 @@
   // ---- adhan overlay ---------------------------------------------------------------
 
   var Adhan = {
-    open: function (key) {
+    key: null, yt: null, timer: null,
+    open: function (key, fromYoutube) {
       if (!key) return;
+      if (Adhan.key === key && !$('adhanOverlay').hidden) { if (fromYoutube && !Adhan.yt) Adhan.playYoutube(key); return; } // already showing
       Azkar.close(true);
       if (window.QuranView) window.QuranView.stopYoutube();
+      Adhan.key = key;
       $('adhanName').textContent = prayerName(key, iso(new Date()));
       $('adhanAr').hidden = !both();
       $('adhanAr').textContent = prayerNameAr(key, iso(new Date()));
@@ -510,8 +513,45 @@
       N.setBrightness(-1);
       document.body.classList.remove('dim');
       dimmed = false;
+      if (fromYoutube) Adhan.playYoutube(key);
+    },
+    playYoutube: function (key) {
+      var y = youtubeId(App.S.adhanUrl);
+      if (!y || !y.id) { N.adhanFallback(key); return; }
+      var i = ADHANS.indexOf(key);
+      N.azkarStart((App.S.adhanVol && App.S.adhanVol[i]) || 70);
+      $('adhanYt').hidden = false;
+      $('adhanYt').innerHTML = '<div id="adhanYtBox"></div>';
+      clearTimeout(Adhan.timer);
+      Adhan.timer = setTimeout(function () { Adhan.close(); }, 8 * MIN);
+      var failed = function () { if (Adhan.key === key) { Adhan.stopYoutube(); N.adhanFallback(key); } };
+      loadYouTubeApi().then(function () {
+        if (Adhan.key !== key) return;
+        Adhan.yt = new YT.Player('adhanYtBox', {
+          width: '100%', height: '100%', videoId: y.id,
+          playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, origin: location.origin },
+          events: {
+            onReady: function (e) { e.target.unMute(); e.target.setVolume(100); e.target.playVideo(); },
+            onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED) Adhan.close(); },
+            onError: failed
+          }
+        });
+      }).catch(failed);
+    },
+    stopYoutube: function () {
+      clearTimeout(Adhan.timer);
+      if (Adhan.yt) {
+        try { Adhan.yt.destroy(); } catch (e) { /* ignore */ }
+        Adhan.yt = null;
+        N.azkarEnd();
+        N.adhanYtEnd();
+      }
+      $('adhanYt').innerHTML = '';
+      $('adhanYt').hidden = true;
     },
     close: function () {
+      Adhan.stopYoutube();
+      Adhan.key = null;
       $('adhanOverlay').hidden = true;
       App.overlayOpen = !$('azkarOverlay').hidden;
     }
@@ -633,6 +673,7 @@
   window.Bayt = {
     onNative: function (type, key) {
       if (type === 'adhan') Adhan.open(key);
+      else if (type === 'adhan_yt') Adhan.open(key, true);
       else if (type === 'adhan_end') Adhan.close();
       else if (type === 'stop') { Adhan.close(); Azkar.close(); if (window.QuranView) window.QuranView.stopYoutube(); }
       else if (type === 'azkar') Azkar.open(key, true);
