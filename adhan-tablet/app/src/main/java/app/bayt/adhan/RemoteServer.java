@@ -136,19 +136,19 @@ public final class RemoteServer {
                 case "quran":
                     if (n < 1 || n > 114) n = s.optInt("quranLast", 1);
                     try { Settings.merge(c, new JSONObject().put("quranLast", n)); } catch (Exception ignored) { }
-                    QuranService.send(c, "play", n);
+                    Actions.quranCmd(c, "play", n);
                     break;
                 case "quran_toggle":
-                    QuranService.send(c, "toggle", 0);
+                    Actions.quranCmd(c, "toggle", 0);
                     break;
                 case "quran_next":
-                    QuranService.send(c, "next", 0);
+                    Actions.quranCmd(c, "next", 0);
                     break;
                 case "quran_prev":
-                    QuranService.send(c, "prev", 0);
+                    Actions.quranCmd(c, "prev", 0);
                     break;
                 case "quran_stop":
-                    QuranService.stop(c);
+                    Actions.quranCmd(c, "stop", 0);
                     break;
                 default:
                     respond(sock, 404, "text/plain", "Unknown command");
@@ -167,7 +167,7 @@ public final class RemoteServer {
         o.put("adhanOn", s.optBoolean("adhanMaster", true));
         String k = AdhanService.playingKey();
         o.put("playing", k == null ? "" : k);
-        o.put("quran", new JSONObject(QuranService.state(c)));
+        o.put("quran", new JSONObject(Actions.quranState(c)));
         o.put("last", s.optInt("quranLast", 1));
         return o.toString();
     }
@@ -187,7 +187,7 @@ public final class RemoteServer {
     }
 
     private static String page(JSONObject s) {
-        boolean ar = !"en".equals(s.optString("lang"));
+        boolean ar = "ar".equals(s.optString("lang"));
         String[] l = ar
             ? new String[]{"تحكم أذان البيت", "القرآن الكريم", "تشغيل", "إيقاف مؤقت", "السابقة", "التالية", "إيقاف",
                 "الأذكار", "أذكار الصباح", "أذكار المساء", "الأذان", "الأذان مفعّل", "الأذان متوقف", "تجربة الأذان",
@@ -197,7 +197,7 @@ public final class RemoteServer {
                 "Stop all sound", "Cannot reach the tablet. Are you on the same Wi-Fi?", "Playing:", "Paused:", "Nothing playing", "Now playing: ", "Surah "};
         StringBuilder js = new StringBuilder("var L=[");
         for (int i = 0; i < l.length; i++) js.append(i > 0 ? "," : "").append(JSONObject.quote(l[i]));
-        js.append("],AR=").append(ar).append(";");
+        js.append("],AR=").append(ar).append(",BOTH=").append("both".equals(s.optString("lang"))).append(";");
         return "<!doctype html><html lang='" + (ar ? "ar" : "en") + "' dir='" + (ar ? "rtl" : "ltr") + "'><head><meta charset='utf-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<meta name='theme-color' content='#0b2a2a'><title>" + l[0] + "</title><style>"
@@ -223,7 +223,7 @@ public final class RemoteServer {
             + "<button class='stop wide' onclick=\"go('stop')\">■ " + l[14] + "</button>"
             + "<p id='msg'></p><script src='quran.js'></script><script>" + js
             + "var sel=document.getElementById('surah'),st={};"
-            + "(window.SURAHS||[]).forEach(function(x,i){var o=document.createElement('option');o.value=i+1;o.textContent=(i+1)+'. '+x[AR?0:1];sel.appendChild(o)});"
+            + "(window.SURAHS||[]).forEach(function(x,i){var o=document.createElement('option');o.value=i+1;o.textContent=(i+1)+'. '+x[AR?0:1]+(BOTH?'  ·  '+x[0]:'');sel.appendChild(o)});"
             + "function name(n){var x=(window.SURAHS||[])[n-1];return x?L[20]+x[AR?0:1]:n}"
             + "function show(){var q=st.quran||{},now=document.getElementById('now');"
             + "now.textContent=q.n?((q.paused?L[17]:L[16])+' '+name(q.n)+(q.reciter?' — '+q.reciter:'')):(st.playing?L[19]+st.playing:L[18]);"

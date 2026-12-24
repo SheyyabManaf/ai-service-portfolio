@@ -45,7 +45,7 @@ public class QuranService extends Service {
             o.put("playing", surah > 0 && !paused);
             o.put("paused", surah > 0 && paused);
             o.put("loading", surah > 0 && loading);
-            o.put("reciter", s.optString("quranReciter"));
+            o.put("reciter", "folder".equals(s.optString("quranSource")) ? s.optString("quranFolderName") : s.optString("quranReciter"));
             return o.toString();
         } catch (Exception e) {
             return "{}";
@@ -108,29 +108,36 @@ public class QuranService extends Service {
         startForegroundNow();
         releasePlayer();
         final JSONObject s = Settings.load(this);
+        final boolean folder = "folder".equals(s.optString("quranSource"));
         String server = s.optString("quranServer");
-        if (server.isEmpty()) {
-            // first use: look up the reciter list, then play
+        if (folder || server.isEmpty()) {
+            // needs the network first (find the file naming, or the reciter list), then play
             new Thread(new Runnable() {
                 @Override public void run() {
-                    boolean ok = Quran.refreshReciters(QuranService.this);
-                    final String srv = Settings.load(QuranService.this).optString("quranServer");
+                    String url;
+                    if (folder) url = Quran.folderUrl(QuranService.this, n);
+                    else {
+                        Quran.refreshReciters(QuranService.this);
+                        String srv = Settings.load(QuranService.this).optString("quranServer");
+                        url = srv.isEmpty() ? null : Quran.fileUrl(srv, n);
+                    }
+                    final String u = url;
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
                         @Override public void run() {
                             if (surah != n) return;
-                            if (srv.isEmpty()) { Log.w(TAG, "no reciter (offline?) " + ok); stopSelf(); }
-                            else prepare(srv, n);
+                            if (u == null) { Log.w(TAG, "nothing to play (offline?)"); stopSelf(); }
+                            else prepare(u, n);
                         }
                     });
                 }
             }).start();
         } else {
-            prepare(server, n);
+            prepare(Quran.fileUrl(server, n), n);
         }
         Actions.emit("quran", "");
     }
 
-    private void prepare(String server, final int n) {
+    private void prepare(String url, final int n) {
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         setMusicVolume(Settings.load(this).optInt("quranVol", 50));
         AudioAttributes attrs = new AudioAttributes.Builder()
@@ -145,7 +152,7 @@ public class QuranService extends Service {
             player = new MediaPlayer();
             player.setAudioAttributes(attrs);
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-            player.setDataSource(Quran.fileUrl(server, n));
+            player.setDataSource(url);
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer mp) {
                     loading = false;
@@ -197,14 +204,14 @@ public class QuranService extends Service {
             nm.createNotificationChannel(ch);
         }
         JSONObject s = Settings.load(this);
-        boolean ar = !"en".equals(s.optString("lang"));
+        boolean ar = "ar".equals(s.optString("lang"));
         PendingIntent open = PendingIntent.getActivity(this, 40, Actions.mainIntent(this, "quran_open", ""),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         android.graphics.drawable.Icon ic = android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat);
         return new Notification.Builder(this, CH_QURAN)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(Quran.surahName(this, Math.max(1, surah), ar))
-            .setContentText(s.optString("quranReciter"))
+            .setContentText("folder".equals(s.optString("quranSource")) ? s.optString("quranFolderName") : s.optString("quranReciter"))
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(new Notification.Action.Builder(ic, paused ? (ar ? "تشغيل" : "Play") : (ar ? "إيقاف مؤقت" : "Pause"), action("toggle", 41)).build())

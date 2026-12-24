@@ -323,7 +323,7 @@ public class MainActivity extends Activity {
             @Override public void run() {
                 String city = String.format(Locale.US, "%.4f, %.4f", l.getLatitude(), l.getLongitude());
                 try {
-                    boolean ar = !"en".equals(Settings.load(MainActivity.this).optString("lang"));
+                    boolean ar = "ar".equals(Settings.load(MainActivity.this).optString("lang"));
                     Geocoder g = new Geocoder(MainActivity.this, ar ? new Locale("ar") : Locale.ENGLISH);
                     @SuppressWarnings("deprecation")
                     List<Address> a = g.getFromLocation(l.getLatitude(), l.getLongitude(), 1);
@@ -407,6 +407,9 @@ public class MainActivity extends Activity {
             }
             QuranService.send(MainActivity.this, action, n);
         }
+
+        @JavascriptInterface
+        public void quranReport(String json) { Actions.ytQuranState = json; }
 
         @JavascriptInterface
         public String quranState() { return QuranService.state(MainActivity.this); }

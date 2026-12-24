@@ -52,6 +52,46 @@ public final class Quran {
         return server + String.format(java.util.Locale.US, "%03d", n) + ".mp3";
     }
 
+    /**
+     * The address of surah n in an MP3 folder such as https://surahquran.com/mp3/yaseen/.
+     * Finds the file naming (001.mp3 or 1.mp3) once and remembers it. Network call: background thread only.
+     */
+    static String folderUrl(Context c, int n) {
+        JSONObject s = Settings.load(c);
+        String base = s.optString("quranFolder").trim();
+        if (base.isEmpty()) return null;
+        if (!base.endsWith("/")) base += "/";
+        String pattern = s.optString("quranPattern");
+        if (!pattern.isEmpty() && base.equals(s.optString("quranPatternFor"))) return base + String.format(java.util.Locale.US, pattern, n);
+        for (String p : new String[]{"%03d.mp3", "%d.mp3", "%02d.mp3"}) {
+            String u = base + String.format(java.util.Locale.US, p, n);
+            if (exists(u)) {
+                try { Settings.merge(c, new JSONObject().put("quranPattern", p).put("quranPatternFor", base)); } catch (Exception ignored) { }
+                return u;
+            }
+        }
+        Log.w(TAG, "no MP3 found in " + base);
+        return null;
+    }
+
+    private static boolean exists(String url) {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(url).openConnection();
+            h.setConnectTimeout(8000);
+            h.setReadTimeout(8000);
+            h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) BaytAdhan");
+            h.setRequestProperty("Range", "bytes=0-1");
+            int code = h.getResponseCode();
+            String type = h.getContentType() == null ? "" : h.getContentType();
+            return (code == 200 || code == 206) && !type.startsWith("text/");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
     /** Reciter list cached on the tablet (refreshed by {@link #refreshReciters}). Empty array when unknown. */
     static String cachedReciters(Context c) {
         File f = new File(c.getFilesDir(), "reciters.json");
@@ -67,7 +107,7 @@ public final class Quran {
      */
     static synchronized boolean refreshReciters(Context c) {
         try {
-            boolean ar = !"en".equals(Settings.load(c).optString("lang"));
+            boolean ar = "ar".equals(Settings.load(c).optString("lang"));
             JSONObject root = new JSONObject(get(API + (ar ? "ar" : "eng")));
             JSONArray list = root.optJSONArray("reciters");
             JSONArray out = new JSONArray();

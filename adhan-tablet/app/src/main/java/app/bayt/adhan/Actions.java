@@ -70,7 +70,7 @@ public final class Actions {
         Intent open = mainIntent(c, "azkar", which);
         PendingIntent pi = PendingIntent.getActivity(c, 20, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         JSONObject s = app.bayt.adhan.Settings.load(c);
-        boolean ar = !"en".equals(s.optString("lang"));
+        boolean ar = "ar".equals(s.optString("lang"));
         String title = "morning".equals(which) ? (ar ? "أذكار الصباح" : "Morning azkar") : (ar ? "أذكار المساء" : "Evening azkar");
         Notification n = new Notification.Builder(c, CH_AZKAR)
             .setSmallIcon(R.drawable.ic_stat)
@@ -82,6 +82,29 @@ public final class Actions {
             .setAutoCancel(true)
             .build();
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIF_AZKAR, n);
+    }
+
+    /** Quran state reported by the screen while a YouTube recitation plays. */
+    public static volatile String ytQuranState = "{}";
+
+    static boolean quranOnYoutube(Context c) {
+        return "youtube".equals(app.bayt.adhan.Settings.load(c).optString("quranSource"));
+    }
+
+    /** Quran commands from the phone remote: play (n), toggle, next, prev, stop. */
+    public static void quranCmd(Context c, String action, int n) {
+        if (!quranOnYoutube(c)) {
+            if ("stop".equals(action)) QuranService.stop(c); else QuranService.send(c, action, n);
+            return;
+        }
+        String key = action + ":" + n;
+        if (mainVisible) emit("quran_cmd", key);
+        else if ("play".equals(action)) openMain(c, "quran_cmd", key);
+        else emit("quran_cmd", key);
+    }
+
+    public static String quranState(Context c) {
+        return quranOnYoutube(c) ? ytQuranState : QuranService.state(c);
     }
 
     /** Turns every adhan on or off at once (the switch on the home screen and the phone remote). */

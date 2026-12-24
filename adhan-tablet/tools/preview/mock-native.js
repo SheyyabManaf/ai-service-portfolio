@@ -7,7 +7,7 @@
     eveningOn: true, eveningUrl: '', eveningOffset: -45, azkarVol: 60, lang: 'ar', clock24: false, hijriOffset: 0,
     hijriAtMaghrib: false, wallpaperMinutes: 10, nightDim: true, nightDimAfterIsha: 60, nightDimBeforeFajr: 30,
     keepScreenOn: true, remoteOn: true, remoteToken: 'k7m2qa', adhanMaster: true, themeMode: 'auto', weatherOn: true, tempUnit: 'auto',
-    quranServer: 'https://server14.mp3quran.net/islam/', quranReciter: 'إسلام صبحي', quranReciterId: '1-1', quranList: '', quranVol: 50, quranContinue: false, quranLast: 18
+    quranServer: 'https://server14.mp3quran.net/islam/', quranReciter: 'إسلام صبحي', quranReciterId: '1-1', quranList: '', quranVol: 50, quranContinue: false, quranLast: 18, quranSource: 'folder', quranFolder: 'https://surahquran.com/mp3/yaseen/', quranFolderName: 'Yassin Al-Jazairi · ياسين الجزائري', quranPlaylist: 'https://www.youtube.com/playlist?list=PLoZl8nLsCNQLs58_Ly9AmnFL93ucHit03'
   };
   if (window.__S) Object.assign(S, window.__S);
   var realFetch = window.fetch;
@@ -35,6 +35,7 @@
     quran: function (a, n) { if (a === 'play') window.__Q = n; if (a === 'stop') window.__Q = 0; },
     quranState: function () { return JSON.stringify({ n: window.__Q || 0, playing: !!window.__Q, paused: false, loading: false, reciter: S.quranReciter }); },
     reciters: function () { return JSON.stringify([{ id: '1-1', name: 'إسلام صبحي', kind: 'حفص عن عاصم - مرتل', server: '', list: '' }, { id: '2-1', name: 'مشاري العفاسي', kind: 'حفص عن عاصم - مرتل', server: '', list: '' }]); },
+    quranReport: function () {},
     recitersCached: function () { return this.reciters(); }, chooseReciter: function () {},
     setAdhanMaster: function (on) { S.adhanMaster = on; }
   };

@@ -15,7 +15,9 @@
 
   // ---- formatting -------------------------------------------------------
 
-  function lang() { return App.S.lang === 'en' ? 'en' : 'ar'; }
+  function lang() { return App.S.lang === 'ar' ? 'ar' : 'en'; }
+  /** "both": English layout and digits, with the Arabic names shown as well. */
+  function both() { return App.S.lang === 'both'; }
   function t(k) { return (I18N[lang()] || I18N.ar)[k] || I18N.ar[k] || k; }
   App.t = t;
   var nf = {};
@@ -47,6 +49,13 @@
       if (new Date(a[0], a[1] - 1, a[2]).getDay() === 5) return t('jumuah');
     }
     return t(k);
+  }
+  function prayerNameAr(k, isoStr) {
+    if (k === 'dhuhr' && isoStr) {
+      var a = isoStr.split('-').map(Number);
+      if (new Date(a[0], a[1] - 1, a[2]).getDay() === 5) return I18N.ar.jumuah;
+    }
+    return I18N.ar[k];
   }
   function daysText(n) {
     if (n === 0) return t('todayIs');
@@ -102,7 +111,7 @@
     PRAYERS.forEach(function (k) {
       var li = document.createElement('li');
       li.id = 'p_' + k;
-      li.innerHTML = '<span class="pName"></span><span class="pTime"></span><span class="pBell"></span>';
+      li.innerHTML = '<span class="pName"></span>' + (both() ? '<span class="pAr"></span>' : '') + '<span class="pTime"></span><span class="pBell"></span>';
       ol.appendChild(li);
     });
   }
@@ -131,6 +140,8 @@
     if (inRamadan && next.k === 'maghrib') label = t('iftar');
     $('nextLabel').textContent = t('nextPrayer');
     $('nextName').textContent = label;
+    $('nextAr').hidden = !both();
+    if (both()) $('nextAr').textContent = inRamadan && next.k === 'maghrib' ? I18N.ar.iftar : prayerNameAr(next.k, next.iso);
     var left = Math.max(0, next.ms - nowMs), s = Math.floor(left / 1000);
     $('countdown').textContent = num(Math.floor(s / 3600), 2) + ':' + num(Math.floor(s / 60) % 60, 2) + ':' + num(s % 60, 2);
     $('nextAt').textContent = t('at') + ' ' + timeText(next.ms);
@@ -141,6 +152,7 @@
     PRAYERS.forEach(function (k) {
       var li = $('p_' + k);
       li.querySelector('.pName').textContent = prayerName(k, todayIso);
+      if (both()) li.querySelector('.pAr').textContent = prayerNameAr(k, todayIso);
       li.querySelector('.pTime').textContent = timeText(today.times[k]);
       var ai = ADHANS.indexOf(k);
       li.querySelector('.pBell').textContent = ai >= 0 ? (App.S.adhanOn[ai] ? '🔔' : '🔕') : '';
@@ -151,6 +163,14 @@
     // "now: Asr time" pill (between sunrise and Dhuhr it is Duha time)
     var nowKey = nowMs < today.times.fajr ? 'isha' : cur;
     $('nowPill').textContent = t('nowTime') + ' ' + (nowKey === 'sunrise' ? t('duha') : prayerName(nowKey, todayIso));
+    if (both()) {
+      var pa = document.createElement('bdi');
+      pa.className = 'pillAr';
+      pa.dir = 'rtl';
+      pa.textContent = nowKey === 'sunrise' ? I18N.ar.duha : prayerNameAr(nowKey, todayIso);
+      $('nowPill').appendChild(document.createTextNode(' · '));
+      $('nowPill').appendChild(pa);
+    }
     placeDayMark(today, yesterday, tomorrow, nowMs);
 
     if (now.getMinutes() !== lastMinute) {
@@ -187,7 +207,16 @@
     var nowMs = now.getTime();
     $('weekday').textContent = weekday(now);
     $('greg').textContent = gregText(now);
+    $('hijri').innerHTML = '';
     $('hijri').textContent = hijriText(h);
+    if (both()) {
+      $('hijri').appendChild(document.createTextNode(' · '));
+      var hm2 = document.createElement('bdi');
+      hm2.dir = 'rtl';
+      hm2.className = 'arInline';
+      hm2.textContent = Hijri.MONTHS.ar[h.m - 1];
+      $('hijri').appendChild(hm2);
+    }
     $('city').textContent = App.S.city || '';
 
     // occasion / Ramadan chip
@@ -471,7 +500,10 @@
     open: function (key) {
       if (!key) return;
       Azkar.close(true);
+      if (window.QuranView) window.QuranView.stopYoutube();
       $('adhanName').textContent = prayerName(key, iso(new Date()));
+      $('adhanAr').hidden = !both();
+      $('adhanAr').textContent = prayerNameAr(key, iso(new Date()));
       $('adhanTime').textContent = timeText(Date.now());
       $('adhanOverlay').hidden = false;
       App.overlayOpen = true;
@@ -509,6 +541,9 @@
     });
     return ytReady;
   }
+
+  App.loadYouTubeApi = loadYouTubeApi;
+  App.youtubeId = youtubeId;
 
   var Azkar = {
     player: null, which: null, timer: null,
@@ -599,12 +634,13 @@
     onNative: function (type, key) {
       if (type === 'adhan') Adhan.open(key);
       else if (type === 'adhan_end') Adhan.close();
-      else if (type === 'stop') { Adhan.close(); Azkar.close(); }
+      else if (type === 'stop') { Adhan.close(); Azkar.close(); if (window.QuranView) window.QuranView.stopYoutube(); }
       else if (type === 'azkar') Azkar.open(key, true);
       else if (type === 'azkar_play') Azkar.showPlaying(key);
       else if (type === 'azkar_end') Azkar.close(true);
       else if (type === 'quran') { if (window.QuranView) window.QuranView.update(); }
       else if (type === 'quran_open') show('quran');
+      else if (type === 'quran_cmd') { if (window.QuranView) window.QuranView.command(key); }
       else if (type === 'reciters') { window.dispatchEvent(new Event('bayt-reciters')); App.S = JSON.parse(N.getSettings()); if (App.view === 'settings') window.SettingsView.render(); }
       else if (type === 'settings') {
         App.S = JSON.parse(N.getSettings());

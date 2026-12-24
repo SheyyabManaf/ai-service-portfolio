@@ -68,7 +68,7 @@ public class AdhanService extends Service {
     private void startInForeground(String key) {
         Actions.ensureChannels(this);
         JSONObject s = Settings.load(this);
-        boolean ar = !"en".equals(s.optString("lang"));
+        boolean ar = "ar".equals(s.optString("lang"));
         boolean az = isAzkar(key);
         PendingIntent open = PendingIntent.getActivity(this, 30, Actions.mainIntent(this, az ? "azkar_play" : "adhan", key),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

@@ -29,7 +29,7 @@ window.SettingsView = (function () {
 
   function t(k) { return App.t(k); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function ar() { return App.S.lang !== 'en'; }
+  function ar() { return App.S.lang === 'ar'; }
   function pct(v) { return App.num(+v) + (ar() ? '٪' : '%'); }
 
   var reciters = [], recRequested = false;
@@ -133,14 +133,20 @@ window.SettingsView = (function () {
     var recOpts = reciters.map(function (r) { return [r.id, r.name + (r.kind ? ' — ' + r.kind : '')]; });
     if (S.quranReciterId && !reciters.some(function (r) { return r.id === S.quranReciterId; })) recOpts.unshift([S.quranReciterId, S.quranReciter]);
     html += section(t('s_quran'),
-      '<p class="help">' + t('s_reciterHelp') + '</p>' +
-      row(t('s_reciter'), recOpts.length ? sel('quranReciterId', recOpts, S.quranReciterId) : '<span class="help">' + t('s_reciterLoading') + '</span>') +
+      row(t('s_quranSource'), sel('quranSource', [['folder', t('s_qs_folder')], ['youtube', t('s_qs_youtube')], ['mp3', t('s_qs_mp3')]], S.quranSource || 'folder')) +
+      (S.quranSource !== 'mp3' && S.quranSource !== 'youtube'
+        ? '<p class="help">' + t('s_qsFolderHelp') + '</p>' + row(t('s_folder'), '<input type="url" id="quranFolder" dir="ltr" value="' + esc(S.quranFolder || '') + '">')
+        : S.quranSource === 'mp3'
+        ? '<p class="help">' + t('s_reciterHelp') + '</p>' +
+          row(t('s_reciter'), recOpts.length ? sel('quranReciterId', recOpts, S.quranReciterId) : '<span class="help">' + t('s_reciterLoading') + '</span>')
+        : '<p class="help">' + t('s_qsYtHelp') + '</p>' +
+          row(t('s_playlist'), '<input type="url" id="quranPlaylist" dir="ltr" value="' + esc(S.quranPlaylist || '') + '">')) +
       row(t('s_quranVol'), '<input type="range" min="5" max="100" step="5" id="quranVol" value="' + S.quranVol + '"><output>' + pct(S.quranVol) + '</output>') +
       row(t('s_quranContinue'), toggle('quranContinue', S.quranContinue)));
 
     // display
     html += section(t('s_display'),
-      row(t('s_lang'), sel('lang', [['ar', 'العربية'], ['en', 'English']], S.lang)) +
+      row(t('s_lang'), sel('lang', [['both', 'English + العربية'], ['ar', 'العربية'], ['en', 'English']], S.lang)) +
       row(t('s_clock24'), toggle('clock24', S.clock24)) +
       row(t('s_hijriOffset'), stepper('hijriOffset', S.hijriOffset, -2, 2)) +
       row(t('s_hijriMaghrib'), toggle('hijriAtMaghrib', S.hijriAtMaghrib)) +
@@ -224,6 +230,9 @@ window.SettingsView = (function () {
       var r = reciters.filter(function (x) { return x.id === e.target.value; })[0];
       if (r) { N.chooseReciter(JSON.stringify(r)); App.S = JSON.parse(N.getSettings()); }
     });
+    on('quranSource', 'change', function (e) { save({ quranSource: e.target.value }); render(); });
+    on('quranFolder', 'change', function (e) { save({ quranFolder: e.target.value.trim(), quranPattern: '' }); });
+    on('quranPlaylist', 'change', function (e) { save({ quranPlaylist: e.target.value.trim() }); });
     on('tempUnit', 'change', function (e) { save({ tempUnit: e.target.value }); });
     on('stopNow', 'click', function () { N.stopAudio(); });
 

@@ -311,3 +311,19 @@ body.dim #clockSide, body.dim #nextSide, body.dim #day { background: none; borde
   #nextName { font-size: 7.6vmin; }
   #home { row-gap: 1.4vmin; }
 }
+
+/* bilingual: Arabic names under the English ones */
+.arSub { font-family: Amiri, serif; direction: rtl; color: var(--sand); opacity: .85; font-size: 4.6vmin; line-height: 1.1; margin-top: -.4vmin; }
+.arSub.big { font-size: 9vmin; color: var(--gold); margin-bottom: 2vmin; }
+#prayers .pAr { display: block; font-family: Amiri, serif; direction: rtl; font-size: 2.6vmin; color: var(--sand-dim); line-height: 1.2; margin-bottom: .2vmin; }
+#prayers li.current .pAr { color: var(--tile); }
+#prayers li.next .pAr { color: var(--gold); }
+.arInline { font-family: Amiri, serif; direction: rtl; unicode-bidi: isolate; margin-inline-start: 2vmin; color: var(--sand-dim); font-size: .85em; }
+.qItem .qAr { display: block; font-family: Amiri, serif; color: var(--sand-dim); font-size: 15px; line-height: 1.1; }
+#qVideo { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: rgba(0, 0, 0, .35); }
+#qVideo iframe, #qYt { width: 100%; height: 100%; border: 0; }
+.qNow .ovBig.small { font-size: 6.4vmin; }
+.pillAr { font-family: Amiri, serif; font-weight: 700; }
+#prayers .pAr { font-size: 2.3vmin; margin: 0; }
+#prayers li { padding-top: .3vmin; padding-bottom: .4vmin; }
+#day { padding-top: 1.6vmin; }

@@ -53,6 +53,11 @@ public final class Settings {
             s.put("azkarVol", 60);
             s.put("adhanMaster", true);      // one switch for every adhan
             // Quran player (mp3quran.net)
+            s.put("quranSource", "folder");  // folder (MP3 folder below), youtube (playlist below) or mp3 (mp3quran.net reciter)
+            s.put("quranFolder", "https://surahquran.com/mp3/yaseen/"); // Yassin Al-Jazairi
+            s.put("quranFolderName", "Yassin Al-Jazairi · ياسين الجزائري");
+            s.put("quranPattern", "");       // file naming found on first use: %03d.mp3 or %d.mp3
+            s.put("quranPlaylist", "https://www.youtube.com/playlist?list=PLoZl8nLsCNQLs58_Ly9AmnFL93ucHit03"); // Islam Al-Jazairi
             s.put("quranServer", "");        // chosen reciter's file folder; picked automatically on first use
             s.put("quranReciter", "");
             s.put("quranReciterId", "");
@@ -61,7 +66,9 @@ public final class Settings {
             s.put("quranContinue", false);   // play the next surah when one ends
             s.put("quranLast", 1);
             // display
-            s.put("lang", "ar");
+            s.put("lang", "both");          // ar, en, or both (English with Arabic names)
+            s.put("langV2", true);
+            s.put("quranV2", true);
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
@@ -100,6 +107,8 @@ public final class Settings {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
             }
+            if (!s.has("quranV2")) { s.put("quranSource", "folder"); s.put("quranV2", true); changed = true; } // 1.5: Yassin Al-Jazairi by default
+            if (!s.has("langV2")) { s.put("lang", "both"); s.put("langV2", true); changed = true; } // 1.5: bilingual by default
             if (changed) p.edit().putString(KEY, s.toString()).apply();
             return s;
         } catch (JSONException e) {
