@@ -205,9 +205,18 @@
     chip.hidden = !text;
     chip.textContent = text;
 
-    // setup reminder
-    $('setupNote').hidden = !!App.S.adhanUri;
-    $('setupNote').textContent = t('chooseAdhan');
+    // setup reminder / adhan switched off
+    var master = App.S.adhanMaster !== false;
+    $('setupNote').hidden = master && !!App.S.adhanUri;
+    $('setupNote').textContent = master ? t('chooseAdhan') : t('adhanOffNote');
+    $('setupNote').classList.toggle('warn', !master);
+    $('adhanSwIco').textContent = master ? '🔔' : '🔕';
+    $('adhanSwText').textContent = master ? t('adhanOnShort') : t('adhanOffShort');
+    $('adhanSwitch').classList.toggle('off', !master);
+    document.querySelectorAll('#themeSeg [data-theme]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-theme') === (App.S.themeMode || 'auto'));
+    });
+    Weather.tick(nowMs);
 
     // rotating dhikr (every 2 minutes)
     if (now.getMinutes() % 2 === 0 || !$('dhikr').textContent) {
@@ -238,7 +247,8 @@
     noon: ['#0d4652', '#1f6c6c', '#4f9585'],      // Dhuhr: bright teal
     asr: ['#3a2c45', '#7a5038', '#bb8442'],       // Asr: amber
     maghrib: ['#24193a', '#5a2f4c', '#b0564a'],   // Maghrib: copper and plum
-    isha: ['#0f1733', '#1f2a55', '#3a3f73']       // Isha: deep indigo
+    isha: ['#0f1733', '#1f2a55', '#3a3f73'],      // Isha: deep indigo
+    day: ['#2a6f93', '#4b98ad', '#a9d3c8']        // "Day" theme: bright sky
   };
   var wallShown = { name: '', design: -1 }, wallFront = 'A';
 
@@ -271,7 +281,8 @@
   }
 
   function wallpaper(now, today) {
-    var p = period(now.getTime(), today);
+    var mode = App.S.themeMode || 'auto';
+    var p = mode === 'day' ? 'day' : mode === 'night' ? 'night' : period(now.getTime(), today);
     var every = Math.max(1, App.S.wallpaperMinutes || 10);
     var slot = Math.floor(now.getTime() / (every * MIN));
     var ch = wallChoice(slot);
@@ -340,7 +351,52 @@
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === view); });
     if (view === 'calendar') Calendar.open();
     if (view === 'settings') window.SettingsView.render();
+    if (view === 'quran' && window.QuranView) window.QuranView.open();
   }
+
+  // ---- home: adhan switch, day / night / auto ----------------------------------------
+
+  $('adhanSwitch').onclick = function () {
+    N.setAdhanMaster(App.S.adhanMaster === false);
+    App.S = JSON.parse(N.getSettings());
+    lastMinute = -1;
+  };
+  $('themeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-theme]');
+    if (b) App.saveSettings({ themeMode: b.getAttribute('data-theme') });
+  });
+
+  // ---- weather (Open-Meteo: free, no account) -------------------------------------------
+
+  var Weather = {
+    at: 0, key: '',
+    unit: function () {
+      var u = App.S.tempUnit || 'auto';
+      if (u !== 'auto') return u;
+      var la = App.S.lat, lo = App.S.lng; // Fahrenheit in the US (mainland, Alaska, Hawaii)
+      var us = (la > 24 && la < 50 && lo > -125 && lo < -66) || (la > 51 && lo < -130) || (la > 18 && la < 23 && lo < -154 && lo > -161);
+      return us ? 'f' : 'c';
+    },
+    tick: function (nowMs) {
+      var el = $('weather');
+      if (!App.S.weatherOn || App.S.lat == null) { el.hidden = true; return; }
+      var key = App.S.lat + ',' + App.S.lng + this.unit();
+      if (key === this.key && nowMs - this.at < 20 * MIN) return;
+      this.key = key; this.at = nowMs;
+      var u = this.unit();
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + App.S.lat + '&longitude=' + App.S.lng +
+        '&current=temperature_2m,relative_humidity_2m' + (u === 'f' ? '&temperature_unit=fahrenheit' : ''))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var c = j.current;
+          if (!c) throw new Error('no data');
+          el.innerHTML = '<span>🌡 ' + num(Math.round(c.temperature_2m)) + '°' + (u === 'f' ? 'F' : 'C') + '</span><span>💧 ' +
+            num(Math.round(c.relative_humidity_2m)) + (lang() === 'ar' ? '٪' : '%') + '</span>';
+          el.hidden = false;
+        })
+        .catch(function () { Weather.at = nowMs - 15 * MIN; }); // try again in 5 minutes
+    }
+  };
   App.show = show;
 
   document.addEventListener('click', function (e) {
@@ -547,6 +603,9 @@
       else if (type === 'azkar') Azkar.open(key, true);
       else if (type === 'azkar_play') Azkar.showPlaying(key);
       else if (type === 'azkar_end') Azkar.close(true);
+      else if (type === 'quran') { if (window.QuranView) window.QuranView.update(); }
+      else if (type === 'quran_open') show('quran');
+      else if (type === 'reciters') { window.dispatchEvent(new Event('bayt-reciters')); App.S = JSON.parse(N.getSettings()); if (App.view === 'settings') window.SettingsView.render(); }
       else if (type === 'settings') {
         App.S = JSON.parse(N.getSettings());
         App.reload(); applyLang(); lastMinute = -1;

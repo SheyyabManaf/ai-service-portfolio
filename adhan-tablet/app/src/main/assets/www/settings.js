@@ -32,6 +32,9 @@ window.SettingsView = (function () {
   function ar() { return App.S.lang !== 'en'; }
   function pct(v) { return App.num(+v) + (ar() ? '٪' : '%'); }
 
+  var reciters = [], recRequested = false;
+  window.addEventListener('bayt-reciters', function () { reciters = JSON.parse(N.recitersCached()); });
+
   function sel(id, options, value) {
     return '<select id="' + id + '">' + options.map(function (o) {
       return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
@@ -125,6 +128,16 @@ window.SettingsView = (function () {
     html += section(t('s_azkar'), azk('morning', 's_morningWhen') + azk('evening', 's_eveningWhen') +
       row(t('s_azkarVol'), '<input type="range" min="5" max="100" step="5" id="azkarVol" value="' + S.azkarVol + '"><output>' + pct(S.azkarVol) + '</output>'));
 
+    // Quran
+    if (!recRequested) { recRequested = true; reciters = JSON.parse(N.reciters()); }
+    var recOpts = reciters.map(function (r) { return [r.id, r.name + (r.kind ? ' — ' + r.kind : '')]; });
+    if (S.quranReciterId && !reciters.some(function (r) { return r.id === S.quranReciterId; })) recOpts.unshift([S.quranReciterId, S.quranReciter]);
+    html += section(t('s_quran'),
+      '<p class="help">' + t('s_reciterHelp') + '</p>' +
+      row(t('s_reciter'), recOpts.length ? sel('quranReciterId', recOpts, S.quranReciterId) : '<span class="help">' + t('s_reciterLoading') + '</span>') +
+      row(t('s_quranVol'), '<input type="range" min="5" max="100" step="5" id="quranVol" value="' + S.quranVol + '"><output>' + pct(S.quranVol) + '</output>') +
+      row(t('s_quranContinue'), toggle('quranContinue', S.quranContinue)));
+
     // display
     html += section(t('s_display'),
       row(t('s_lang'), sel('lang', [['ar', 'العربية'], ['en', 'English']], S.lang)) +
@@ -133,6 +146,8 @@ window.SettingsView = (function () {
       row(t('s_hijriMaghrib'), toggle('hijriAtMaghrib', S.hijriAtMaghrib)) +
       row(t('s_wallStyle'), sel('wallpaperStyle', ['photos', 'patterns', 'mix'].map(function (w) { return [w, t('s_ws_' + w)]; }), S.wallpaperStyle || 'photos')) +
       row(t('s_wallMinutes'), stepper('wallpaperMinutes', S.wallpaperMinutes, 1, 120)) +
+      row(t('s_weatherOn'), toggle('weatherOn', S.weatherOn)) +
+      row(t('s_tempUnit'), sel('tempUnit', ['auto', 'c', 'f'].map(function (u) { return [u, t('s_tu_' + u)]; }), S.tempUnit || 'auto')) +
       row(t('s_keepOn'), toggle('keepScreenOn', S.keepScreenOn)) +
       row(t('s_nightDim'), toggle('nightDim', S.nightDim)) +
       row(t('s_dimAfter'), stepper('nightDimAfterIsha', S.nightDimAfterIsha, 0, 300, 15)) +
@@ -203,6 +218,13 @@ window.SettingsView = (function () {
     });
     on('azkarVol', 'input', function (e) { e.target.nextElementSibling.textContent = pct(e.target.value); });
     on('azkarVol', 'change', function (e) { save({ azkarVol: +e.target.value }); });
+    on('quranVol', 'input', function (e) { e.target.nextElementSibling.textContent = pct(e.target.value); });
+    on('quranVol', 'change', function (e) { save({ quranVol: +e.target.value }); });
+    on('quranReciterId', 'change', function (e) {
+      var r = reciters.filter(function (x) { return x.id === e.target.value; })[0];
+      if (r) { N.chooseReciter(JSON.stringify(r)); App.S = JSON.parse(N.getSettings()); }
+    });
+    on('tempUnit', 'change', function (e) { save({ tempUnit: e.target.value }); });
     on('stopNow', 'click', function () { N.stopAudio(); });
 
     ['morning', 'evening'].forEach(function (w) {
@@ -222,7 +244,7 @@ window.SettingsView = (function () {
     }
     steppers.forEach(function (id) { on(id, 'change', function () { saveStepper(id); }); });
 
-    ['clock24', 'hijriAtMaghrib', 'keepScreenOn', 'nightDim', 'remoteOn'].forEach(function (id) {
+    ['clock24', 'hijriAtMaghrib', 'keepScreenOn', 'nightDim', 'remoteOn', 'quranContinue', 'weatherOn'].forEach(function (id) {
       on(id, 'change', function (e) { var p = {}; p[id] = e.target.checked; save(p); render(); });
     });
     on('lang', 'change', function (e) { save({ lang: e.target.value }); render(); });

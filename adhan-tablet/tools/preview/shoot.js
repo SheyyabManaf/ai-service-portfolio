@@ -22,6 +22,9 @@ const shots = [
   { name: 'adhan', time: '2026-12-24T15:10:00+03:00', act: "Bayt.onNative('adhan','asr')" },
   { name: 'azkar-file', time: '2026-12-24T06:05:00+03:00', S: { morningUri: 'content://demo', morningName: 'azkar-sabah.mp3' }, act: "Bayt.onNative('azkar_play','morning')" },
   { name: 'settings-azkar-file', time: '2026-12-24T10:00:00+03:00', S: { morningUri: 'content://demo', morningName: 'azkar-sabah.mp3' }, act: "App.show('settings'); document.querySelectorAll('.card h3')[4].scrollIntoView()" },
+  { name: 'quran', time: '2026-12-24T10:00:00+03:00', act: "Native.quran('play',18); App.show('quran')" },
+  { name: 'home-dayTheme', time: '2026-12-24T21:00:00+03:00', S: { themeMode: 'day', adhanMaster: false, nightDim: false } },
+  { name: 'settings-quran', time: '2026-12-24T10:00:00+03:00', act: "App.show('settings'); document.querySelectorAll('.card h3')[5].scrollIntoView()" },
   { name: 'azkar', time: '2026-12-24T06:00:00+03:00', act: "Bayt.onNative('azkar','morning')" },
 ];
 (async () => {

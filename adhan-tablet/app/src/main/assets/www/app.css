@@ -239,3 +239,75 @@ html[dir=rtl] .switch input:checked + span::before { transform: translateX(-22px
 .credits { list-style: none; margin: 0; padding: 0; }
 .credits li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid rgba(243, 231, 204, .07); font-size: 15px; }
 .credits span { font-size: 12.5px; color: var(--sand-dim); text-align: start; word-break: break-word; }
+
+/* ---- frosted glass cards ---- */
+#clockSide, #nextSide, #day, .glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04));
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 3.2vmin;
+  box-shadow: 0 1.2vmin 4vmin rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .16);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+#home { row-gap: 2.2vmin; }
+#clockSide { align-self: stretch; padding: 2.4vmin 3.4vmin; display: flex; flex-direction: column; justify-content: center; }
+#nextSide { align-self: stretch; justify-self: stretch; padding: 2.4vmin 3vmin; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#day { margin-top: 0; padding: 2.2vmin 2.4vmin .6vmin; }
+#hm { font-size: 22vmin; }
+#dhikr { margin-top: .4vmin; }
+body.dim #clockSide, body.dim #nextSide, body.dim #day { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.tool { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .18); color: var(--sand); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tool.live { border-color: var(--tile); box-shadow: 0 0 0 2px rgba(73, 181, 173, .35); }
+.toolGap { flex: 1; }
+#adhanSwitch.off { background: rgba(170, 60, 50, .45); border-color: rgba(240, 150, 130, .6); }
+.seg { display: inline-flex; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .07); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.seg button { border: 0; background: none; padding: .7vmin 1.8vmin; font-size: max(13px, 1.9vmin); color: var(--sand-dim); }
+.seg button.on { background: rgba(73, 181, 173, .55); color: #fff; border-radius: 999px; }
+#setupNote.warn { color: #ffb4a0; font-weight: 600; }
+#weather { display: flex; gap: 2.4vmin; margin-top: 1vmin; font-size: 2.6vmin; color: var(--sand); }
+@media (orientation: portrait) { #weather { justify-content: center; } .toolGap { display: none; } #tools { flex-wrap: wrap; justify-content: center; } }
+
+/* ---- Quran screen ---- */
+.qBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: 3vmin; padding: 2.4vmin 4vmin; min-height: 0; }
+.qNow { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3vmin; gap: 1.4vmin; }
+.qNow .ovBig.small { font-size: 8vmin; }
+.qCtl { display: flex; gap: 2vmin; align-items: center; margin: 1vmin 0; }
+.qCtl button { width: 9vmin; height: 9vmin; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); font-size: 3.6vmin; }
+.qCtl .qMain { width: auto; min-width: 24vmin; border-radius: 999px; padding: 0 3vmin; background: rgba(73, 181, 173, .45); border-color: var(--tile); font-size: 3vmin; font-weight: 600; }
+.qCtl button:active { background: rgba(73, 181, 173, .7); }
+#qMsg { color: var(--gold); min-height: 1.4em; max-width: 46ch; }
+#qList { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; min-height: 0; padding-bottom: 4vmin; }
+.qItem { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); font-size: 17px; text-align: start; }
+.qItem .qNum { min-width: 2.2em; height: 2.2em; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(216, 180, 106, .16); color: var(--gold); font-size: 13px; }
+.qItem.on { border-color: var(--tile); background: rgba(73, 181, 173, .25); }
+.qItem:active { background: rgba(73, 181, 173, .35); }
+@media (orientation: portrait) { .qBody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } }
+/* fit the glass layout on 16:10 tablets */
+#home { padding: 2.4vmin 4vmin 1.6vmin; row-gap: 1.8vmin; }
+#hm { font-size: 18vmin; }
+#weekday { font-size: 3.6vmin; }
+#hijri { font-size: 4.4vmin; margin-top: .6vmin; }
+#greg { font-size: 2.6vmin; }
+#city { margin-top: 1vmin; }
+#nextName { font-size: 8.6vmin; }
+#countdown { font-size: 7vmin; }
+#nowPill { margin-bottom: 1vmin; }
+#eventChip { margin-top: 1.4vmin; }
+#dayLine { margin-bottom: 1.4vmin; }
+#prayers li { padding: .6vmin .5vmin .8vmin; }
+#prayers .pTime { font-size: 4vmin; }
+#dhikr { font-size: 3vmin; margin-top: 0; }
+#weather span { direction: ltr; unicode-bidi: isolate; }
+@media (orientation: portrait) {
+  #home { grid-template-rows: auto auto auto auto auto 1fr auto; grid-template-areas: "tools" "note" "clock" "next" "day" "." "dhikr"; }
+  #clockSide, #nextSide { align-self: start; justify-self: stretch; margin-top: 0; }
+  #hm { font-size: 24vmin; }
+}
+@media (orientation: portrait) {
+  #hm { font-size: 19vmin; }
+  #clockSide, #nextSide { padding: 1.8vmin 3vmin; }
+  #countdown { font-size: 6.4vmin; }
+  #nextName { font-size: 7.6vmin; }
+  #home { row-gap: 1.4vmin; }
+}

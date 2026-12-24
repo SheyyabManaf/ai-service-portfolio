@@ -57,6 +57,7 @@ public class AdhanService extends Service {
         String key = intent == null ? "dhuhr" : intent.getStringExtra("key");
         if (key == null) key = "dhuhr";
         boolean test = intent != null && intent.getBooleanExtra("test", false);
+        QuranService.stop(this); // the adhan and azkar always come first
         startInForeground(key);
         releasePlayer();
         JSONObject s = Settings.load(this);

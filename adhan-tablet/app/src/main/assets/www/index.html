@@ -14,8 +14,14 @@
   <nav id="tools">
     <button data-go="morning" class="tool"><span class="ico">☀</span><span data-t="morning"></span></button>
     <button data-go="evening" class="tool"><span class="ico">☾</span><span data-t="evening"></span></button>
+    <button data-go="quran" class="tool"><span class="ico">📖</span><span data-t="quran"></span></button>
     <button data-go="calendar" class="tool"><span class="ico">▦</span><span data-t="calendar"></span></button>
     <button data-go="settings" class="tool"><span class="ico">⚙</span><span data-t="settings"></span></button>
+    <span class="toolGap"></span>
+    <button id="adhanSwitch" class="tool"><span class="ico" id="adhanSwIco">🔔</span><span id="adhanSwText"></span></button>
+    <div id="themeSeg" class="seg" role="group">
+      <button data-theme="day" data-t="th_day"></button><button data-theme="night" data-t="th_night"></button><button data-theme="auto" data-t="th_auto"></button>
+    </div>
   </nav>
 
   <div id="setupNote" hidden></div>
@@ -26,6 +32,7 @@
     <div id="hijri"></div>
     <div id="greg"></div>
     <div id="city"></div>
+    <div id="weather" hidden></div>
   </section>
 
   <section id="nextSide">
@@ -64,6 +71,28 @@
   </div>
 </section>
 
+<section id="quran" class="view panel">
+  <header class="bar">
+    <button class="back" data-go="home"></button>
+    <h2 data-t="quran"></h2>
+    <span id="qReciter" class="mono"></span>
+  </header>
+  <div class="qBody">
+    <div class="qNow glass">
+      <div id="qState" class="ovSmall"></div>
+      <div id="qName" class="ovBig small"></div>
+      <div class="qCtl">
+        <button id="qPrev" aria-label="previous"></button>
+        <button id="qToggle" class="qMain"></button>
+        <button id="qNext" aria-label="next"></button>
+      </div>
+      <button id="qStop" class="stopBtn" data-t="stop"></button>
+      <p id="qMsg" class="help"></p>
+    </div>
+    <div id="qList"></div>
+  </div>
+</section>
+
 <section id="settings" class="view panel">
   <header class="bar">
     <button class="back" data-go="home"></button>
@@ -97,8 +126,10 @@
 <script src="i18n.js"></script>
 <script src="hijri.js"></script>
 <script src="patterns.js"></script>
+<script src="quran.js"></script>
 <script src="wallpapers/photos.js"></script>
 <script src="settings.js"></script>
 <script src="app.js"></script>
+<script src="quranview.js"></script>
 </body>
 </html>

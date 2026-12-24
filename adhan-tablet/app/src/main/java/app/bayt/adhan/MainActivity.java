@@ -401,6 +401,42 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void quran(String action, int n) {
+            if ("play".equals(action)) {
+                try { Settings.merge(MainActivity.this, new JSONObject().put("quranLast", n)); } catch (Exception ignored) { }
+            }
+            QuranService.send(MainActivity.this, action, n);
+        }
+
+        @JavascriptInterface
+        public String quranState() { return QuranService.state(MainActivity.this); }
+
+        /** Cached reciter list; also refreshes it in the background and sends "reciters" when done. */
+        @JavascriptInterface
+        public String reciters() {
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    if (Quran.refreshReciters(MainActivity.this)) Actions.emit("reciters", "");
+                }
+            }).start();
+            return Quran.cachedReciters(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String recitersCached() { return Quran.cachedReciters(MainActivity.this); }
+
+        @JavascriptInterface
+        public void chooseReciter(String json) {
+            try {
+                Quran.choose(MainActivity.this, new JSONObject(json));
+                QuranService.stop(MainActivity.this);
+            } catch (Exception e) { Log.w(TAG, "reciter", e); }
+        }
+
+        @JavascriptInterface
+        public void setAdhanMaster(boolean on) { Actions.setAdhanMaster(MainActivity.this, on); }
+
+        @JavascriptInterface
         public void testAdhan(String key) { Actions.playAdhan(MainActivity.this, key, true); }
 
         @JavascriptInterface

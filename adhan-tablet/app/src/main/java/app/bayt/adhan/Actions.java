@@ -45,6 +45,7 @@ public final class Actions {
 
     public static void stopAll(Context c) {
         c.stopService(new Intent(c, AdhanService.class));
+        QuranService.stop(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.cancel(NOTIF_AZKAR);
         emit("stop", "");
@@ -81,6 +82,15 @@ public final class Actions {
             .setAutoCancel(true)
             .build();
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIF_AZKAR, n);
+    }
+
+    /** Turns every adhan on or off at once (the switch on the home screen and the phone remote). */
+    public static void setAdhanMaster(Context c, boolean on) {
+        try {
+            app.bayt.adhan.Settings.merge(c, new JSONObject().put("adhanMaster", on));
+        } catch (Exception ignored) { }
+        Scheduler.scheduleNext(c);
+        emit("settings", "");
     }
 
     public static boolean canStartFromBackground(Context c) {

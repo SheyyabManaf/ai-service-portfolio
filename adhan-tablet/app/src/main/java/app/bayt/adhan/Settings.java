@@ -51,11 +51,23 @@ public final class Settings {
             s.put("eveningName", "");
             s.put("eveningOffset", -45);   // minutes relative to sunset (negative = before)
             s.put("azkarVol", 60);
+            s.put("adhanMaster", true);      // one switch for every adhan
+            // Quran player (mp3quran.net)
+            s.put("quranServer", "");        // chosen reciter's file folder; picked automatically on first use
+            s.put("quranReciter", "");
+            s.put("quranReciterId", "");
+            s.put("quranList", "");
+            s.put("quranVol", 50);
+            s.put("quranContinue", false);   // play the next surah when one ends
+            s.put("quranLast", 1);
             // display
             s.put("lang", "ar");
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
+            s.put("themeMode", "auto");       // auto (follows the prayer times), day or night
+            s.put("weatherOn", true);
+            s.put("tempUnit", "auto");        // auto, c or f
             s.put("wallpaperStyle", "photos"); // photos, patterns or mix
             s.put("wallpaperMinutes", 10);
             s.put("nightDim", true);

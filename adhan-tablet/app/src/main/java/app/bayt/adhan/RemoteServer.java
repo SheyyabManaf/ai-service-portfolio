@@ -98,11 +98,22 @@ public final class RemoteServer {
                 return;
             }
             String cmd = path.substring(prefix.length());
+            String query = "";
             int q = cmd.indexOf('?');
-            if (q >= 0) cmd = cmd.substring(0, q);
+            if (q >= 0) { query = cmd.substring(q + 1); cmd = cmd.substring(0, q); }
+            int n = 0;
+            for (String kv : query.split("&")) {
+                if (kv.startsWith("n=")) try { n = Integer.parseInt(kv.substring(2)); } catch (NumberFormatException ignored) { }
+            }
             switch (cmd) {
                 case "":
                     respond(sock, 200, "text/html; charset=utf-8", page(s));
+                    return;
+                case "quran.js":
+                    respond(sock, 200, "application/javascript; charset=utf-8", Quran.readAll(c.getAssets().open("www/quran.js")));
+                    return;
+                case "status":
+                    respond(sock, 200, "application/json", status(c));
                     return;
                 case "morning":
                     Actions.startAzkar(c, "morning");
@@ -116,6 +127,29 @@ public final class RemoteServer {
                 case "test":
                     Actions.playAdhan(c, "dhuhr", true);
                     break;
+                case "adhan_on":
+                    Actions.setAdhanMaster(c, true);
+                    break;
+                case "adhan_off":
+                    Actions.setAdhanMaster(c, false);
+                    break;
+                case "quran":
+                    if (n < 1 || n > 114) n = s.optInt("quranLast", 1);
+                    try { Settings.merge(c, new JSONObject().put("quranLast", n)); } catch (Exception ignored) { }
+                    QuranService.send(c, "play", n);
+                    break;
+                case "quran_toggle":
+                    QuranService.send(c, "toggle", 0);
+                    break;
+                case "quran_next":
+                    QuranService.send(c, "next", 0);
+                    break;
+                case "quran_prev":
+                    QuranService.send(c, "prev", 0);
+                    break;
+                case "quran_stop":
+                    QuranService.stop(c);
+                    break;
                 default:
                     respond(sock, 404, "text/plain", "Unknown command");
                     return;
@@ -125,6 +159,17 @@ public final class RemoteServer {
             Log.w(TAG, "request failed", e);
             try { sock.close(); } catch (Exception ignored) { }
         }
+    }
+
+    private static String status(Context c) throws Exception {
+        JSONObject s = Settings.load(c);
+        JSONObject o = new JSONObject();
+        o.put("adhanOn", s.optBoolean("adhanMaster", true));
+        String k = AdhanService.playingKey();
+        o.put("playing", k == null ? "" : k);
+        o.put("quran", new JSONObject(QuranService.state(c)));
+        o.put("last", s.optInt("quranLast", 1));
+        return o.toString();
     }
 
     private static void respond(Socket sock, int code, String type, String body) throws Exception {
@@ -143,27 +188,55 @@ public final class RemoteServer {
 
     private static String page(JSONObject s) {
         boolean ar = !"en".equals(s.optString("lang"));
-        String dir = ar ? "rtl" : "ltr";
         String[] l = ar
-            ? new String[]{"تحكم أذان البيت", "أذكار الصباح", "أذكار المساء", "إيقاف الصوت", "تجربة الأذان", "تم ✓", "تعذر الاتصال بالجهاز اللوحي"}
-            : new String[]{"Home Adhan remote", "Morning azkar", "Evening azkar", "Stop sound", "Test adhan", "Done ✓", "Could not reach the tablet"};
-        return "<!doctype html><html lang='" + (ar ? "ar" : "en") + "' dir='" + dir + "'><head><meta charset='utf-8'>"
+            ? new String[]{"تحكم أذان البيت", "القرآن الكريم", "تشغيل", "إيقاف مؤقت", "السابقة", "التالية", "إيقاف",
+                "الأذكار", "أذكار الصباح", "أذكار المساء", "الأذان", "الأذان مفعّل", "الأذان متوقف", "تجربة الأذان",
+                "إيقاف كل الأصوات", "تعذر الاتصال بالجهاز اللوحي — تأكد أنك على نفس شبكة الواي فاي", "يُشغَّل الآن:", "متوقف مؤقتاً:", "لا شيء يعمل", "يعمل الآن: ", "سورة "}
+            : new String[]{"Home Adhan remote", "Quran", "Play", "Pause", "Previous", "Next", "Stop",
+                "Azkar", "Morning azkar", "Evening azkar", "Adhan", "Adhan is on", "Adhan is off", "Test adhan",
+                "Stop all sound", "Cannot reach the tablet. Are you on the same Wi-Fi?", "Playing:", "Paused:", "Nothing playing", "Now playing: ", "Surah "};
+        StringBuilder js = new StringBuilder("var L=[");
+        for (int i = 0; i < l.length; i++) js.append(i > 0 ? "," : "").append(JSONObject.quote(l[i]));
+        js.append("],AR=").append(ar).append(";");
+        return "<!doctype html><html lang='" + (ar ? "ar" : "en") + "' dir='" + (ar ? "rtl" : "ltr") + "'><head><meta charset='utf-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<meta name='theme-color' content='#0b2a2a'><title>" + l[0] + "</title><style>"
-            + "body{margin:0;font-family:system-ui,sans-serif;background:#0b2a2a;color:#f3e9d2;display:flex;flex-direction:column;gap:14px;padding:22px;min-height:100vh;box-sizing:border-box}"
-            + "h1{font-size:22px;font-weight:600;margin:4px 0 10px;color:#e8c77a}"
-            + "button{font:inherit;font-size:21px;padding:22px;border-radius:18px;border:1px solid #e8c77a55;background:#123c3a;color:#f3e9d2}"
-            + "button:active{background:#1d5552}.stop{background:#4a1f1f;border-color:#e8907a66}"
-            + "#msg{text-align:center;min-height:1.5em;color:#e8c77a}</style></head><body>"
+            + "body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#0b2a2a,#1f2a55);color:#f3e9d2;padding:18px;min-height:100vh;box-sizing:border-box}"
+            + "h1{font-size:21px;font-weight:600;margin:4px 0 14px;color:#e8c77a}"
+            + ".card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:14px;margin-bottom:14px;backdrop-filter:blur(10px)}"
+            + "h2{font-size:16px;margin:0 0 10px;color:#e8c77a;font-weight:600}"
+            + ".row{display:flex;gap:10px}.row>*{flex:1}"
+            + "button,select{font:inherit;font-size:18px;padding:15px 10px;border-radius:14px;border:1px solid rgba(232,199,122,.35);background:rgba(18,60,58,.8);color:#f3e9d2}"
+            + "select{width:100%;margin-bottom:10px;background:#123c3a}"
+            + "button:active{background:#1d5552}.stop{background:rgba(110,35,35,.8);border-color:#e8907a66}.wide{width:100%}"
+            + ".sw{display:flex;align-items:center;justify-content:space-between;font-size:18px}"
+            + ".sw button{flex:none;min-width:120px}.on{background:#2f8f86}.off{background:rgba(110,35,35,.8)}"
+            + "#now{font-size:15px;color:#cfe;min-height:1.4em;margin:0 2px 10px}#msg{text-align:center;min-height:1.5em;color:#e8c77a}</style></head><body>"
             + "<h1>" + l[0] + "</h1>"
-            + "<button onclick=\"go('morning')\">☀️ " + l[1] + "</button>"
-            + "<button onclick=\"go('evening')\">🌙 " + l[2] + "</button>"
-            + "<button class='stop' onclick=\"go('stop')\">■ " + l[3] + "</button>"
-            + "<button onclick=\"go('test')\">🔊 " + l[4] + "</button>"
-            + "<div id='msg'></div><script>"
+            + "<div class='card'><h2>📖 " + l[1] + "</h2><div id='now'></div><select id='surah'></select>"
+            + "<div class='row'><button onclick=\"go('quran?n='+sel.value)\">▶ " + l[2] + "</button><button onclick=\"go('quran_toggle')\">⏯ " + l[3] + "</button></div>"
+            + "<div class='row' style='margin-top:10px'><button onclick=\"go(AR?'quran_prev':'quran_prev')\">" + (ar ? "→ " : "← ") + l[4] + "</button>"
+            + "<button onclick=\"go('quran_next')\">" + l[5] + (ar ? " ←" : " →") + "</button><button class='stop' onclick=\"go('quran_stop')\">■ " + l[6] + "</button></div></div>"
+            + "<div class='card'><h2>🤲 " + l[7] + "</h2><div class='row'><button onclick=\"go('morning')\">☀️ " + l[8] + "</button><button onclick=\"go('evening')\">🌙 " + l[9] + "</button></div></div>"
+            + "<div class='card'><h2>🕌 " + l[10] + "</h2><div class='sw'><span id='adh'></span><button id='adhBtn' onclick='toggleAdhan()'></button></div>"
+            + "<button class='wide' style='margin-top:10px' onclick=\"go('test')\">🔊 " + l[13] + "</button></div>"
+            + "<button class='stop wide' onclick=\"go('stop')\">■ " + l[14] + "</button>"
+            + "<p id='msg'></p><script src='quran.js'></script><script>" + js
+            + "var sel=document.getElementById('surah'),st={};"
+            + "(window.SURAHS||[]).forEach(function(x,i){var o=document.createElement('option');o.value=i+1;o.textContent=(i+1)+'. '+x[AR?0:1];sel.appendChild(o)});"
+            + "function name(n){var x=(window.SURAHS||[])[n-1];return x?L[20]+x[AR?0:1]:n}"
+            + "function show(){var q=st.quran||{},now=document.getElementById('now');"
+            + "now.textContent=q.n?((q.paused?L[17]:L[16])+' '+name(q.n)+(q.reciter?' — '+q.reciter:'')):(st.playing?L[19]+st.playing:L[18]);"
+            + "var on=st.adhanOn!==false,b=document.getElementById('adhBtn');document.getElementById('adh').textContent=on?L[11]:L[12];"
+            + "b.textContent=on?'🔔 ON':'🔕 OFF';b.className=on?'on':'off'}"
+            + "function poll(first){fetch('status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){st=j;"
+            + "if(first&&j.last)sel.value=j.last;show();document.getElementById('msg').textContent=''})"
+            + ".catch(function(){document.getElementById('msg').textContent=L[15]})}"
             + "function go(c){var m=document.getElementById('msg');m.textContent='…';"
-            + "fetch(c,{cache:'no-store'}).then(function(r){m.textContent=r.ok?'" + l[5] + "':'" + l[6] + "'})"
-            + ".catch(function(){m.textContent='" + l[6] + "'})}"
+            + "fetch(c,{cache:'no-store'}).then(function(r){m.textContent=r.ok?'✓':L[15];setTimeout(poll,700);setTimeout(poll,2500)})"
+            + ".catch(function(){m.textContent=L[15]})}"
+            + "function toggleAdhan(){go(st.adhanOn===false?'adhan_on':'adhan_off')}"
+            + "poll(true);setInterval(poll,5000);"
             + "</script></body></html>";
     }
 }

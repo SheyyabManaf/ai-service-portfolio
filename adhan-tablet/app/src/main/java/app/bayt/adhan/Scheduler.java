@@ -60,7 +60,7 @@ public final class Scheduler {
             LocalDate date = today.plusDays(d);
             long[] t = times(s, date);
             for (int i = 0; i < ADHAN_IDX.length; i++) {
-                boolean enabled = on == null || on.optBoolean(i, true);
+                boolean enabled = s.optBoolean("adhanMaster", true) && (on == null || on.optBoolean(i, true));
                 long when = t[ADHAN_IDX[i]];
                 if (enabled && when > after && (best == null || when < best.time)) {
                     best = new Event("adhan", ADHAN_KEYS[i], when);
