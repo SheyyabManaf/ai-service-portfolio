@@ -131,6 +131,7 @@ window.SettingsView = (function () {
       row(t('s_clock24'), toggle('clock24', S.clock24)) +
       row(t('s_hijriOffset'), stepper('hijriOffset', S.hijriOffset, -2, 2)) +
       row(t('s_hijriMaghrib'), toggle('hijriAtMaghrib', S.hijriAtMaghrib)) +
+      row(t('s_wallStyle'), sel('wallpaperStyle', ['photos', 'patterns', 'mix'].map(function (w) { return [w, t('s_ws_' + w)]; }), S.wallpaperStyle || 'photos')) +
       row(t('s_wallMinutes'), stepper('wallpaperMinutes', S.wallpaperMinutes, 1, 120)) +
       row(t('s_keepOn'), toggle('keepScreenOn', S.keepScreenOn)) +
       row(t('s_nightDim'), toggle('nightDim', S.nightDim)) +
@@ -144,6 +145,12 @@ window.SettingsView = (function () {
         (st.remoteUrl ? esc(st.remoteUrl) : t('s_remoteNoWifi')) + '</p>' : ''));
 
     if (!missing.length) html += setupCard;
+    var photos = window.PHOTOS || [];
+    if (photos.length) {
+      html += section(t('s_credits'), '<p class="help">' + t('s_creditsHelp') + '</p><ul class="credits">' + photos.map(function (p) {
+        return '<li><b>' + esc(p[ar() ? 'ar' : 'en']) + '</b><span dir="ltr">' + esc(p.author) + ' — ' + esc(p.license) + ' — ' + esc(p.source) + '</span></li>';
+      }).join('') + '</ul>');
+    }
     html += section(t('s_about'), row(t('s_version'), '<span class="mono">' + esc(st.version || '') + ' — Android ' + esc(st.android || '') + '</span>'));
 
     var body = document.getElementById('settingsBody');
@@ -219,6 +226,7 @@ window.SettingsView = (function () {
       on(id, 'change', function (e) { var p = {}; p[id] = e.target.checked; save(p); render(); });
     });
     on('lang', 'change', function (e) { save({ lang: e.target.value }); render(); });
+    on('wallpaperStyle', 'change', function (e) { save({ wallpaperStyle: e.target.value }); });
 
     body.querySelectorAll('[data-step]').forEach(function (b) {
       b.addEventListener('click', function () {

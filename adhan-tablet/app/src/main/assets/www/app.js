@@ -247,18 +247,48 @@
     return 'night';
   }
 
+  /** Which wallpaper to show: a mosque photo or a geometric pattern ("mix" alternates). */
+  function wallChoice(slot) {
+    var style = App.S.wallpaperStyle || 'photos';
+    var photos = window.PHOTOS || [];
+    if (!photos.length || style === 'patterns') return { kind: 'pattern', i: slot % Patterns.count };
+    if (style === 'mix' && slot % 2 === 1) return { kind: 'pattern', i: Math.floor(slot / 2) % Patterns.count };
+    var n = style === 'mix' ? Math.floor(slot / 2) : slot;
+    return { kind: 'photo', i: n % photos.length };
+  }
+
   function wallpaper(now, today) {
     var p = period(now.getTime(), today);
     var every = Math.max(1, App.S.wallpaperMinutes || 10);
-    var design = Math.floor(now.getTime() / (every * MIN)) % Patterns.count;
+    var slot = Math.floor(now.getTime() / (every * MIN));
+    var ch = wallChoice(slot);
+    var design = ch.kind + ch.i + (App.S.wallpaperStyle || '') + lang();
     if (p === wallShown.name && design === wallShown.design) return;
     wallShown = { name: p, design: design };
     var c = PALETTES[p];
     var back = wallFront === 'A' ? $('wallB') : $('wallA');
     var front = wallFront === 'A' ? $('wallA') : $('wallB');
     var size = Math.round(Math.min(window.innerWidth, window.innerHeight) / 4.2);
-    back.style.backgroundImage = Patterns.css(design, size, '#e2c27c', p === 'night' ? 0.15 : 0.19) +
-      ', radial-gradient(ellipse at 50% 115%, ' + c[2] + ' 0%, ' + c[1] + ' 45%, ' + c[0] + ' 100%)';
+    var cap = $('wallCaption');
+    if (ch.kind === 'photo') {
+      var ph = window.PHOTOS[ch.i];
+      var shade = p === 'night' ? '.62' : '.42';
+      // darken the photo, more at the edges and bottom, so the clock and times stay readable
+      back.style.backgroundImage = 'linear-gradient(rgba(4,14,16,' + shade + '), rgba(4,14,16,' + (+shade + 0.18) + '))' +
+        ', url("wallpapers/' + ph.file + '")';
+      back.style.backgroundSize = 'cover, cover';
+      back.style.backgroundRepeat = 'no-repeat, no-repeat';
+      cap.textContent = ph[lang() === 'ar' ? 'ar' : 'en'];
+      cap.hidden = false;
+      document.body.classList.add('photo');
+    } else {
+      back.style.backgroundImage = Patterns.css(ch.i, size, '#e2c27c', p === 'night' ? 0.15 : 0.19) +
+        ', radial-gradient(ellipse at 50% 115%, ' + c[2] + ' 0%, ' + c[1] + ' 45%, ' + c[0] + ' 100%)';
+      back.style.backgroundSize = '';
+      back.style.backgroundRepeat = '';
+      cap.hidden = true;
+      document.body.classList.remove('photo');
+    }
     back.classList.add('show');
     front.classList.remove('show');
     wallFront = wallFront === 'A' ? 'B' : 'A';

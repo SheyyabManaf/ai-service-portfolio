@@ -35,6 +35,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #wall .layer.show { opacity: 1; }
 #shade { background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .45) 100%); }
 body.dim #wall { filter: brightness(.35); }
+#wallCaption { position: fixed; bottom: 1.2vmin; inset-inline-end: 2vmin; font-size: max(11px, 1.5vmin); color: rgba(243, 231, 204, .55); pointer-events: none; }
+body.dim #wallCaption, body:has(.panel.active) #wallCaption { visibility: hidden; }
+body.photo #home { text-shadow: 0 1px 3px rgba(0, 0, 0, .7), 0 0 18px rgba(0, 0, 0, .45); }
+body.photo #prayers li + li { border-color: rgba(243, 231, 204, .18); }
+body.photo .tool { background: rgba(4, 14, 16, .55); }
 body.dim #home { opacity: .55; }
 body.dim #tools, body.dim #dhikr, body.dim #setupNote { visibility: hidden; }
 
@@ -229,3 +234,7 @@ html[dir=rtl] .switch input:checked + span::before { transform: translateX(-22px
 @media (prefers-reduced-motion: reduce) {
   #wall .layer, #home, #prayers li { transition: none; }
 }
+
+.credits { list-style: none; margin: 0; padding: 0; }
+.credits li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid rgba(243, 231, 204, .07); font-size: 15px; }
+.credits span { font-size: 12.5px; color: var(--sand-dim); text-align: start; word-break: break-word; }

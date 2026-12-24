@@ -56,6 +56,7 @@ public final class Settings {
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
+            s.put("wallpaperStyle", "photos"); // photos, patterns or mix
             s.put("wallpaperMinutes", 10);
             s.put("nightDim", true);
             s.put("nightDimAfterIsha", 60);   // minutes after isha
