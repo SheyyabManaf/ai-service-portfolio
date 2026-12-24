@@ -34,7 +34,7 @@ public final class Settings {
             s.put("adj", new JSONArray(new int[]{0, 0, 0, 0, 0, 0}));
             // adhan per prayer: enabled + volume (0-100). Order: fajr, dhuhr, asr, maghrib, isha
             s.put("adhanOn", new JSONArray(new boolean[]{true, true, true, true, true}));
-            s.put("adhanVol", new JSONArray(new int[]{55, 70, 70, 70, 70}));
+            s.put("adhanVol", new JSONArray(new int[]{85, 100, 100, 100, 100})); // YouTube adhans are mixed quieter than the Quran MP3s
             s.put("adhanUrl", "https://youtu.be/iu35ZxDm5xo"); // YouTube adhan, used when no file is chosen
             s.put("adhanUri", "");      // content:// uri chosen by the user ("" = built-in fallback)
             s.put("adhanName", "");
@@ -71,6 +71,7 @@ public final class Settings {
             s.put("langV2", true);
             s.put("quranV2", true);
             s.put("methodV2", true);
+            s.put("volV2", true);
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
@@ -108,6 +109,13 @@ public final class Settings {
             for (int i = 0; names != null && i < names.length(); i++) {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
+            }
+            if (!s.has("volV2")) {
+                // 1.8: louder adhan by default (it sounded much quieter than the Quran)
+                JSONArray v = s.optJSONArray("adhanVol");
+                if (v != null && v.toString().equals("[55,70,70,70,70]")) s.put("adhanVol", new JSONArray(new int[]{85, 100, 100, 100, 100}));
+                s.put("volV2", true);
+                changed = true;
             }
             if (!s.has("methodV2")) {
                 // 1.7: in North America use ISNA with Hanafi Asr (matches local masjid timetables) instead of the Umm al-Qura default
