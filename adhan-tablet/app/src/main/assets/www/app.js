@@ -226,25 +226,35 @@
 
   // ---- wallpaper ----------------------------------------------------------------
 
+  // background colours for each part of the day: [top, middle, glow near the bottom]
   var PALETTES = {
-    night: ['#06181b', '#0b2a33', '#123744'],
-    dawn: ['#1c2747', '#5a4468', '#b9817a'],
-    morning: ['#0f3d5e', '#1d5f78', '#3f8b8c'],
-    noon: ['#0d4652', '#1f6c6c', '#4f9585'],
-    asr: ['#3a2c45', '#7a5038', '#bb8442'],
-    dusk: ['#24193a', '#5a2f4c', '#8b4a4a']
+    night: ['#06181b', '#0b2a33', '#123744'],     // late night: deep ink teal
+    dawn: ['#1c2747', '#5a4468', '#b9817a'],      // Fajr: indigo turning rose
+    sunrise: ['#3a3550', '#a0645a', '#e0a35c'],   // sunrise: warm gold
+    morning: ['#0f3d5e', '#1d5f78', '#3f8b8c'],   // morning: lapis blue
+    noon: ['#0d4652', '#1f6c6c', '#4f9585'],      // Dhuhr: bright teal
+    asr: ['#3a2c45', '#7a5038', '#bb8442'],       // Asr: amber
+    maghrib: ['#24193a', '#5a2f4c', '#b0564a'],   // Maghrib: copper and plum
+    isha: ['#0f1733', '#1f2a55', '#3a3f73']       // Isha: deep indigo
   };
   var wallShown = { name: '', design: -1 }, wallFront = 'A';
 
   function period(nowMs, d) {
     var x = d.times;
     if (nowMs < x.fajr) return 'night';
-    if (nowMs < x.sunrise + 20 * MIN) return 'dawn';
+    if (nowMs < x.sunrise - 10 * MIN) return 'dawn';
+    if (nowMs < x.sunrise + 45 * MIN) return 'sunrise';
     if (nowMs < x.dhuhr - 60 * MIN) return 'morning';
     if (nowMs < x.asr) return 'noon';
-    if (nowMs < x.maghrib - 10 * MIN) return 'asr';
-    if (nowMs < x.isha + 30 * MIN) return 'dusk';
+    if (nowMs < x.maghrib - 15 * MIN) return 'asr';
+    if (nowMs < x.isha) return 'maghrib';
+    if (nowMs < x.isha + 60 * MIN) return 'isha';
     return 'night';
+  }
+
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
 
   /** Which wallpaper to show: a mosque photo or a geometric pattern ("mix" alternates). */
@@ -272,9 +282,9 @@
     var cap = $('wallCaption');
     if (ch.kind === 'photo') {
       var ph = window.PHOTOS[ch.i];
-      var shade = p === 'night' ? '.62' : '.42';
-      // darken the photo, more at the edges and bottom, so the clock and times stay readable
-      back.style.backgroundImage = 'linear-gradient(rgba(4,14,16,' + shade + '), rgba(4,14,16,' + (+shade + 0.18) + '))' +
+      var dark = p === 'night' || p === 'isha' ? 0.72 : 0.5;
+      // tint the photo with the colour of this time of day, darker towards the bottom so text stays readable
+      back.style.backgroundImage = 'linear-gradient(' + rgba(c[0], dark) + ', ' + rgba(c[1], dark - 0.1) + ' 55%, ' + rgba(c[0], dark + 0.15) + ')' +
         ', url("wallpapers/' + ph.file + '")';
       back.style.backgroundSize = 'cover, cover';
       back.style.backgroundRepeat = 'no-repeat, no-repeat';
