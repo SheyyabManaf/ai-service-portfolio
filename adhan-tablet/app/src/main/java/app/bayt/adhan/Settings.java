@@ -1,0 +1,135 @@
+package app.bayt.adhan;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.security.SecureRandom;
+
+/**
+ * All user settings, stored as one JSON object in SharedPreferences.
+ * The web UI reads and writes the same JSON through the JS bridge.
+ */
+public final class Settings {
+    private static final String PREFS = "bayt";
+    private static final String KEY = "settings";
+
+    private Settings() {}
+
+    public static JSONObject defaults() {
+        try {
+            JSONObject s = new JSONObject();
+            // location (Riyadh until the family sets theirs)
+            s.put("city", "الرياض");
+            s.put("lat", 24.7136);
+            s.put("lng", 46.6753);
+            s.put("elevation", 0);
+            // calculation
+            s.put("method", "umm_al_qura");
+            s.put("hanafi", false);
+            s.put("highLat", "middle");
+            s.put("adj", new JSONArray(new int[]{0, 0, 0, 0, 0, 0}));
+            // adhan per prayer: enabled + volume (0-100). Order: fajr, dhuhr, asr, maghrib, isha
+            s.put("adhanOn", new JSONArray(new boolean[]{true, true, true, true, true}));
+            s.put("adhanVol", new JSONArray(new int[]{55, 70, 70, 70, 70}));
+            s.put("adhanUri", "");      // content:// uri chosen by the user ("" = built-in fallback)
+            s.put("adhanName", "");
+            s.put("fajrUri", "");
+            s.put("fajrName", "");
+            // azkar (YouTube links are placeholders until the family adds theirs)
+            s.put("morningOn", true);
+            s.put("morningUrl", "");
+            s.put("morningOffset", -30);   // minutes relative to sunrise (negative = before)
+            s.put("eveningOn", true);
+            s.put("eveningUrl", "");
+            s.put("eveningOffset", -45);   // minutes relative to sunset (negative = before)
+            s.put("azkarVol", 60);
+            // display
+            s.put("lang", "ar");
+            s.put("clock24", false);
+            s.put("hijriOffset", 0);
+            s.put("hijriAtMaghrib", false);
+            s.put("wallpaperMinutes", 10);
+            s.put("nightDim", true);
+            s.put("nightDimAfterIsha", 60);   // minutes after isha
+            s.put("nightDimBeforeFajr", 30);  // minutes before fajr ends the dim period
+            s.put("keepScreenOn", true);
+            // remote control from a phone on the same Wi-Fi
+            s.put("remoteOn", true);
+            s.put("remoteToken", randomToken());
+            return s;
+        } catch (JSONException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static synchronized JSONObject load(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONObject d = defaults();
+        String raw = p.getString(KEY, null);
+        if (raw == null) {
+            p.edit().putString(KEY, d.toString()).apply();
+            return d;
+        }
+        try {
+            JSONObject s = new JSONObject(raw);
+            // fill in keys added in newer versions
+            JSONArray names = d.names();
+            boolean changed = false;
+            for (int i = 0; names != null && i < names.length(); i++) {
+                String k = names.getString(i);
+                if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
+            }
+            if (changed) p.edit().putString(KEY, s.toString()).apply();
+            return s;
+        } catch (JSONException e) {
+            return d;
+        }
+    }
+
+    /** Merges the given keys into the stored settings. */
+    public static synchronized JSONObject merge(Context c, JSONObject patch) throws JSONException {
+        JSONObject s = load(c);
+        JSONArray names = patch.names();
+        for (int i = 0; names != null && i < names.length(); i++) {
+            String k = names.getString(i);
+            s.put(k, patch.get(k));
+        }
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, s.toString()).apply();
+        return s;
+    }
+
+    public static void put(Context c, String key, Object value) {
+        try {
+            JSONObject patch = new JSONObject();
+            patch.put(key, value);
+            merge(c, patch);
+        } catch (JSONException ignored) {
+        }
+    }
+
+    public static PrayerCalc.Params params(JSONObject s) {
+        PrayerCalc.Params p = new PrayerCalc.Params();
+        p.lat = s.optDouble("lat", 24.7136);
+        p.lng = s.optDouble("lng", 46.6753);
+        p.elevation = s.optDouble("elevation", 0);
+        p.method = s.optString("method", "umm_al_qura");
+        p.hanafi = s.optBoolean("hanafi", false);
+        p.highLat = s.optString("highLat", "middle");
+        p.hijriOffset = s.optInt("hijriOffset", 0);
+        JSONArray adj = s.optJSONArray("adj");
+        for (int i = 0; i < 6; i++) p.userAdj[i] = adj == null ? 0 : adj.optInt(i, 0);
+        return p;
+    }
+
+    private static String randomToken() {
+        String abc = "abcdefghjkmnpqrstuvwxyz23456789";
+        SecureRandom r = new SecureRandom();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 6; i++) sb.append(abc.charAt(r.nextInt(abc.length())));
+        return sb.toString();
+    }
+}
