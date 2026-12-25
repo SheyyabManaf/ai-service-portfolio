@@ -73,6 +73,7 @@ public final class Settings {
             s.put("quranV2", true);
             s.put("methodV2", true);
             s.put("volV2", true);
+            s.put("asrV3", true);
             s.put("clock24", false);
             s.put("hijriOffset", 0);
             s.put("hijriAtMaghrib", false);
@@ -110,6 +111,17 @@ public final class Settings {
             for (int i = 0; names != null && i < names.length(); i++) {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }
+            }
+            if (!s.has("asrV3")) {
+                // 1.10: setting the location switched the method to ISNA but left Shafi'i Asr (2:08 instead of
+                // 2:45 in Chicago). In North America use ISNA with Hanafi Asr, as the local masjid does.
+                double la = s.optDouble("lat", 0), lo = s.optDouble("lng", 0);
+                if (la > 14 && la < 72 && lo > -170 && lo < -50) {
+                    s.put("method", "isna");
+                    s.put("hanafi", true);
+                }
+                s.put("asrV3", true);
+                changed = true;
             }
             if (!s.has("adhanSound")) {
                 // 1.9: the YouTube adhan was too quiet; use the built-in Najee Qazaz recording

@@ -344,6 +344,7 @@ public class MainActivity extends Activity {
                     patch.put("city", city);
                     String m = Settings.methodForCountry(country);
                     if (m != null) patch.put("method", m); // the method used locally (ISNA in North America)
+                    if ("isna".equals(m)) patch.put("hanafi", true); // with Hanafi Asr, matching local masjid timetables
                     Settings.merge(MainActivity.this, patch);
                 } catch (Exception ignored) { }
                 Scheduler.scheduleNext(MainActivity.this);
