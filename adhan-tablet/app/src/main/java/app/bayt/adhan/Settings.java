@@ -95,19 +95,39 @@ public final class Settings {
         }
     }
 
+    /** Version of the one-time settings fixes; raise it to run them again. */
+    static final int SCHEMA = 11;
+
     public static synchronized JSONObject load(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONObject d = defaults();
         String raw = p.getString(KEY, null);
         if (raw == null) {
+            try { d.put("schema", SCHEMA); } catch (JSONException ignored) { }
             p.edit().putString(KEY, d.toString()).apply();
             return d;
         }
         try {
             JSONObject s = new JSONObject(raw);
+            boolean changed = false;
+            if (s.optInt("schema", 0) < SCHEMA) {
+                // One-time fixes, run before the defaults are filled in below (the defaults used to mark
+                // these fixes as done, so they never ran). 1.11: North America uses ISNA with Hanafi Asr,
+                // the method of the local masjid timetables.
+                double la = s.optDouble("lat", 0), lo = s.optDouble("lng", 0);
+                if (la > 14 && la < 72 && lo > -170 && lo < -50) {
+                    s.put("method", "isna");
+                    s.put("hanafi", true);
+                    s.put("elevation", 0); // timetables are calculated at sea level; GPS altitude moved sunrise by 3 min
+                }
+                JSONArray v = s.optJSONArray("adhanVol");
+                if (v != null && v.toString().equals("[55,70,70,70,70]")) s.put("adhanVol", new JSONArray(new int[]{85, 100, 100, 100, 100}));
+                if (!s.has("adhanSound")) s.put("adhanSound", "builtin");
+                s.put("schema", SCHEMA);
+                changed = true;
+            }
             // fill in keys added in newer versions
             JSONArray names = d.names();
-            boolean changed = false;
             for (int i = 0; names != null && i < names.length(); i++) {
                 String k = names.getString(i);
                 if (!s.has(k)) { s.put(k, d.get(k)); changed = true; }

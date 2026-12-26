@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
                     JSONObject patch = new JSONObject();
                     patch.put("lat", Math.round(l.getLatitude() * 10000) / 10000.0);
                     patch.put("lng", Math.round(l.getLongitude() * 10000) / 10000.0);
-                    if (l.hasAltitude()) patch.put("elevation", Math.max(0, Math.round(l.getAltitude())));
+                    patch.put("elevation", 0); // like masjid timetables (GPS altitude is unreliable)
                     patch.put("city", city);
                     String m = Settings.methodForCountry(country);
                     if (m != null) patch.put("method", m); // the method used locally (ISNA in North America)
