@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>أذان البيت</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="wall"><div class="layer" id="wallA"></div><div class="layer" id="wallB"></div><div id="shade"></div></div>
+<div id="wallCaption" hidden></div>
+
+<main id="home" class="view active">
+  <nav id="tools">
+    <button data-go="morning" class="tool"><span class="ico">☀</span><span data-t="morning"></span></button>
+    <button data-go="evening" class="tool"><span class="ico">☾</span><span data-t="evening"></span></button>
+    <button data-go="quran" class="tool"><span class="ico">📖</span><span data-t="quran"></span></button>
+    <button data-go="calendar" class="tool"><span class="ico">▦</span><span data-t="calendar"></span></button>
+    <button data-go="settings" class="tool"><span class="ico">⚙</span><span data-t="settings"></span></button>
+    <span class="toolGap"></span>
+    <button id="adhanSwitch" class="tool"><span class="ico" id="adhanSwIco">🔔</span><span id="adhanSwText"></span></button>
+    <div id="themeSeg" class="seg" role="group">
+      <button data-theme="day" data-t="th_day"></button><button data-theme="night" data-t="th_night"></button><button data-theme="auto" data-t="th_auto"></button>
+    </div>
+  </nav>
+
+  <div id="setupNote" hidden></div>
+
+  <section id="clockSide">
+    <div id="weekday"></div>
+    <div id="clock"><span id="hm"></span><span id="ampm"></span></div>
+    <div id="hijri"></div>
+    <div id="greg"></div>
+    <div id="city"></div>
+    <div id="weather" hidden></div>
+  </section>
+
+  <section id="nextSide">
+    <div id="nowPill"></div>
+    <div id="nextLabel"></div>
+    <div id="nextName"></div>
+    <div id="nextAr" class="arSub" hidden></div>
+    <div id="countdown"></div>
+    <div id="nextAt"></div>
+    <div id="eventChip" hidden></div>
+  </section>
+
+  <section id="day">
+    <div id="dayLine"><div id="dayFill"></div><div id="dayMark"></div></div>
+    <ol id="prayers"></ol>
+  </section>
+
+  <footer id="dhikr"></footer>
+</main>
+
+<section id="calendar" class="view panel">
+  <header class="bar">
+    <button class="back" data-go="home"></button>
+    <h2 id="calTitle"></h2>
+    <div class="calNav">
+      <button id="calPrev" aria-label="previous">‹</button>
+      <button id="calToday" data-t="today"></button>
+      <button id="calNext" aria-label="next">›</button>
+    </div>
+  </header>
+  <div class="calBody">
+    <div id="calGrid"></div>
+    <aside id="calSide">
+      <h3 data-t="upcoming"></h3>
+      <ul id="upcoming"></ul>
+    </aside>
+  </div>
+</section>
+
+<section id="quran" class="view panel">
+  <header class="bar">
+    <button class="back" data-go="home"></button>
+    <h2 data-t="quran"></h2>
+    <span id="qReciter" class="mono"></span>
+  </header>
+  <div class="qBody">
+    <div class="qNow glass">
+      <div id="qVideo" hidden><div id="qYt"></div></div>
+      <div id="qState" class="ovSmall"></div>
+      <div id="qName" class="ovBig small"></div>
+      <div id="qNameAr" class="arSub" hidden></div>
+      <div class="qCtl">
+        <button id="qPrev" aria-label="previous"></button>
+        <button id="qToggle" class="qMain"></button>
+        <button id="qNext" aria-label="next"></button>
+      </div>
+      <button id="qStop" class="stopBtn" data-t="stop"></button>
+      <p id="qMsg" class="help"></p>
+    </div>
+    <div class="qSide">
+      <div class="qSearch">
+        <input id="qSearch" type="search" autocomplete="off">
+        <div class="seg" id="qLangSeg"><button data-ql="en">English</button><button data-ql="ar">عربي</button></div>
+      </div>
+      <div id="qList"></div>
+      <p id="qNone" class="help" hidden></p>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="view panel">
+  <header class="bar">
+    <button class="back" data-go="home"></button>
+    <h2 data-t="settings"></h2>
+    <span id="saved" data-t="saved" hidden></span>
+  </header>
+  <div id="settingsBody"></div>
+</section>
+
+<div id="adhanOverlay" class="overlay" hidden>
+  <div class="ovInner">
+    <div class="ovSmall" data-t="adhanNow"></div>
+    <div id="adhanName" class="ovBig"></div>
+    <div id="adhanAr" class="arSub big" hidden></div>
+    <div id="adhanTime" class="ovTime"></div>
+    <div id="adhanYt" hidden></div>
+    <button id="adhanStop" class="stopBtn" data-t="stop"></button>
+  </div>
+</div>
+
+<div id="azkarOverlay" class="overlay" hidden>
+  <div class="ovInner wide">
+    <div id="azkarTitle" class="ovBig small"></div>
+    <div id="azkarFrame"></div>
+    <div id="azkarMsg"></div>
+    <div class="ovButtons">
+      <button id="azkarYoutube" hidden data-t="openYoutube"></button>
+      <button id="azkarClose" class="stopBtn" data-t="close"></button>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="hijri.js"></script>
+<script src="patterns.js"></script>
+<script src="quran.js"></script>
+<script src="wallpapers/photos.js"></script>
+<script src="settings.js"></script>
+<script src="app.js"></script>
+<script src="quranview.js"></script>
+</body>
+</html>
