@@ -1,0 +1,35 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <!-- Runs the real player service and phone-remote server on a computer (Robolectric): see run.sh -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>app.bayt</groupId>
+  <artifactId>player-test</artifactId>
+  <version>1</version>
+  <properties>
+    <jvmArgs></jvmArgs>
+    <maven.compiler.source>11</maven.compiler.source>
+    <maven.compiler.target>11</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>robolectric</artifactId><version>4.14.1</version><scope>test</scope>
+      <!-- replaced by the empty classes in stubs/ -->
+      <exclusions>
+        <exclusion><groupId>androidx.test</groupId><artifactId>*</artifactId></exclusion>
+        <exclusion><groupId>androidx.test.espresso</groupId><artifactId>*</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency><groupId>org.robolectric</groupId><artifactId>android-all</artifactId><version>14-robolectric-10818077</version><scope>provided</scope></dependency>
+  </dependencies>
+  <build>
+    <directory>${work}/target</directory>
+    <sourceDirectory>${work}/java</sourceDirectory>
+    <testSourceDirectory>${work}/test</testSourceDirectory>
+    <testResources><testResource><directory>${work}/resources</directory></testResource></testResources>
+    <plugins>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version>
+        <configuration><argLine>${jvmArgs}</argLine></configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

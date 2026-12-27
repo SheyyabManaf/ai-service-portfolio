@@ -167,8 +167,9 @@ window.SettingsView = (function () {
     // remote
     html += section(t('s_remote'),
       row(t('s_remoteOn'), toggle('remoteOn', S.remoteOn)) +
-      (S.remoteOn ? '<p class="help">' + t('s_remoteHelp') + '</p><p class="remoteUrl" dir="ltr">' +
-        (st.remoteUrl ? esc(st.remoteUrl) : t('s_remoteNoWifi')) + '</p>' : ''));
+      (S.remoteOn ? '<p class="help">' + t('s_remoteHelp') + '</p>' + (st.remoteUrl
+        ? '<div class="remoteQr">' + App.Phone.qrSvg(st.remoteUrl) + '</div><p class="remoteUrl" dir="ltr">' + esc(st.remoteName) + '<br>' + esc(st.remoteUrl) + '</p>'
+        : '<p class="remoteUrl">' + t('s_remoteNoWifi') + '</p>') : ''));
 
     if (!missing.length) html += setupCard;
     var photos = window.PHOTOS || [];

@@ -113,8 +113,44 @@ public final class Actions {
         return "youtube".equals(app.bayt.adhan.Settings.load(c).optString("quranSource"));
     }
 
-    /** Quran commands from the phone remote: play (n), toggle, next, prev, stop. */
+    private static final QuranQueue QUEUE = new QuranQueue(new java.util.Random());
+
+    /** The surah to play after (dir 1) or before (dir -1) n, or 0 to stop. auto: n finished by itself. */
+    public static int quranStep(Context c, int n, int dir, boolean auto) {
+        JSONObject s = app.bayt.adhan.Settings.load(c);
+        java.util.List<Integer> avail = QuranQueue.available("mp3".equals(s.optString("quranSource")) ? s.optString("quranList") : "");
+        boolean shuffle = s.optBoolean("quranShuffle", false);
+        if (dir < 0) return QUEUE.previous(n, shuffle, avail);
+        return QUEUE.next(n, auto, s.optBoolean("quranContinue", true), shuffle, s.optString("quranRepeat", "off"), avail);
+    }
+
+    /** Shuffle and repeat, from the screen or the phone. */
+    public static void quranOption(Context c, String key, Object value) {
+        if ("quranShuffle".equals(key)) QUEUE.reset();
+        app.bayt.adhan.Settings.put(c, key, value);
+        emit("quran", "");
+    }
+
+    /** Recitation volume, 0 to 100; heard at once if something is playing. */
+    public static void quranVolume(Context c, int pct) {
+        pct = Math.max(0, Math.min(100, pct));
+        app.bayt.adhan.Settings.put(c, "quranVol", pct);
+        if (quranOnYoutube(c)) emit("quran_cmd", "volume:" + pct);
+        else QuranService.send(c, "volume", pct);
+        emit("quran", "");
+    }
+
+    /** Switches the tablet to its main screen ("home") or the now-playing screen ("player"). */
+    public static void showScreen(Context c, String view) {
+        if (mainVisible) emit("show", view); else openMain(c, "show", view);
+    }
+
+    /** Quran commands from the phone remote: play (n), toggle, next, prev, skip (seconds), seek (second), stop. */
     public static void quranCmd(Context c, String action, int n) {
+        if ("toggle".equals(action) && quranState(c).optInt("n") == 0) {
+            action = "play"; // nothing is on: start the last surah
+            n = app.bayt.adhan.Settings.load(c).optInt("quranLast", 1);
+        }
         if (!quranOnYoutube(c)) {
             if ("stop".equals(action)) QuranService.stop(c); else QuranService.send(c, action, n);
             return;
@@ -125,8 +161,18 @@ public final class Actions {
         else emit("quran_cmd", key);
     }
 
-    public static String quranState(Context c) {
-        return quranOnYoutube(c) ? ytQuranState : QuranService.state(c);
+    /** What is playing, with the player's options, for the screen and the phone remote. */
+    public static JSONObject quranState(Context c) {
+        JSONObject s = app.bayt.adhan.Settings.load(c), o;
+        try {
+            o = quranOnYoutube(c) ? new JSONObject(ytQuranState) : QuranService.state(c);
+            o.put("vol", s.optInt("quranVol", 50));
+            o.put("shuffle", s.optBoolean("quranShuffle", false));
+            o.put("repeat", s.optString("quranRepeat", "off"));
+            return o;
+        } catch (org.json.JSONException e) {
+            return new JSONObject();
+        }
     }
 
     /** Turns every adhan on or off at once (the switch on the home screen and the phone remote). */

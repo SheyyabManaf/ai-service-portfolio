@@ -18,9 +18,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /**
- * A tiny web page on the home Wi-Fi so a phone can start the azkar, stop audio
- * or test the adhan: http://<tablet-ip>:8765/<code>/
- * The random code in the address keeps other devices from triggering it by accident.
+ * The phone app: a small web app (assets/www/remote) that any phone on the home Wi-Fi opens at
+ * http://<tablet-ip>:8765 or http://bayt.local:8765 to control the Quran, azkar and adhan.
+ *
+ * Opening the address leads to /<code>/, and every command must be a POST under that code. Phones on
+ * the Wi-Fi get the code by themselves; a web site open in someone's browser cannot read it, so it
+ * cannot set off the adhan.
  */
 public final class RemoteServer {
     public static final int PORT = 8765;
@@ -55,6 +58,7 @@ public final class RemoteServer {
         }, "bayt-remote");
         t.setDaemon(true);
         t.start();
+        LocalName.start(app);
     }
 
     public static synchronized void stop() {
@@ -62,13 +66,17 @@ public final class RemoteServer {
             try { server.close(); } catch (Exception ignored) { }
             server = null;
         }
+        LocalName.stop();
     }
 
-    public static String url(Context c) {
+    /** Address for the QR code and Settings; "" when the tablet is not on Wi-Fi. */
+    public static String url() {
         String ip = localIp();
-        String token = Settings.load(c).optString("remoteToken");
-        return ip == null ? "" : "http://" + ip + ":" + PORT + "/" + token + "/";
+        return ip == null ? "" : "http://" + ip + ":" + PORT;
     }
+
+    /** The address that stays the same when the router gives the tablet a new number. */
+    public static String nameUrl() { return "http://" + LocalName.NAME + ":" + PORT; }
 
     static String localIp() {
         try {
@@ -89,12 +97,28 @@ public final class RemoteServer {
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line = r.readLine();
             if (line == null) { sock.close(); return; }
+            String host = "", h;
+            while ((h = r.readLine()) != null && !h.isEmpty()) {
+                if (h.regionMatches(true, 0, "Host:", 0, 5)) host = h.substring(5).trim();
+            }
             String[] parts = line.split(" ");
+            boolean post = "POST".equals(parts[0]);
             String path = parts.length > 1 ? parts[1] : "/";
+            if (!ownHost(host)) { // some web site's name pointed at the tablet
+                respond(sock, 404, "text/plain", "Not found");
+                return;
+            }
+            if (path.equals("/ping")) {
+                // readable from the numbered address, so the phone app can check that bayt.local works
+                send(sock, "200 OK", "Content-Type: text/plain\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n",
+                    "bayt".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
             JSONObject s = Settings.load(c);
             String prefix = "/" + s.optString("remoteToken") + "/";
             if (!path.startsWith(prefix)) {
-                respond(sock, 404, "text/plain", "Not found");
+                if (!post && path.matches("/([a-z0-9]{6}/?)?")) redirect(sock, prefix); // the short address, or an old code
+                else respond(sock, 404, "text/plain", "Not found");
                 return;
             }
             String cmd = path.substring(prefix.length());
@@ -105,16 +129,12 @@ public final class RemoteServer {
             for (String kv : query.split("&")) {
                 if (kv.startsWith("n=")) try { n = Integer.parseInt(kv.substring(2)); } catch (NumberFormatException ignored) { }
             }
+            if (!post) {
+                if (cmd.equals("status")) respond(sock, 200, "application/json", status(c, s));
+                else file(c, sock, cmd, s);
+                return;
+            }
             switch (cmd) {
-                case "":
-                    respond(sock, 200, "text/html; charset=utf-8", page(s));
-                    return;
-                case "quran.js":
-                    respond(sock, 200, "application/javascript; charset=utf-8", Quran.readAll(c.getAssets().open("www/quran.js")));
-                    return;
-                case "status":
-                    respond(sock, 200, "application/json", status(c));
-                    return;
                 case "morning":
                     Actions.startAzkar(c, "morning");
                     break;
@@ -135,7 +155,6 @@ public final class RemoteServer {
                     break;
                 case "quran":
                     if (n < 1 || n > 114) n = s.optInt("quranLast", 1);
-                    try { Settings.merge(c, new JSONObject().put("quranLast", n)); } catch (Exception ignored) { }
                     Actions.quranCmd(c, "play", n);
                     break;
                 case "quran_toggle":
@@ -150,6 +169,27 @@ public final class RemoteServer {
                 case "quran_stop":
                     Actions.quranCmd(c, "stop", 0);
                     break;
+                case "quran_skip":
+                    Actions.quranCmd(c, "skip", n);
+                    break;
+                case "quran_seek":
+                    Actions.quranCmd(c, "seek", n);
+                    break;
+                case "quran_volume":
+                    Actions.quranVolume(c, n);
+                    break;
+                case "quran_shuffle":
+                    Actions.quranOption(c, "quranShuffle", n == 1);
+                    break;
+                case "quran_repeat":
+                    Actions.quranOption(c, "quranRepeat", n == 1 ? "all" : n == 2 ? "one" : "off");
+                    break;
+                case "screen_home":
+                    Actions.showScreen(c, "home");
+                    break;
+                case "screen_player":
+                    Actions.showScreen(c, "player");
+                    break;
                 default:
                     respond(sock, 404, "text/plain", "Unknown command");
                     return;
@@ -161,83 +201,67 @@ public final class RemoteServer {
         }
     }
 
-    private static String status(Context c) throws Exception {
-        JSONObject s = Settings.load(c);
+    /** True when the phone used the tablet's own address (a number or bayt.local). */
+    static boolean ownHost(String host) {
+        String h = host.replaceFirst(":\\d+$", "");
+        return h.equalsIgnoreCase(LocalName.NAME) || h.equals("localhost") || h.matches("\\d{1,3}(\\.\\d{1,3}){3}");
+    }
+
+    private static String status(Context c, JSONObject s) throws Exception {
         JSONObject o = new JSONObject();
+        o.put("lang", s.optString("lang"));
         o.put("adhanOn", s.optBoolean("adhanMaster", true));
         String k = AdhanService.playingKey();
         if (k == null) k = Actions.ytAdhanKey;
         o.put("playing", k == null ? "" : k);
-        o.put("quran", new JSONObject(Actions.quranState(c)));
+        o.put("quran", Actions.quranState(c));
         o.put("last", s.optInt("quranLast", 1));
+        o.put("list", "mp3".equals(s.optString("quranSource")) ? s.optString("quranList") : "");
         return o.toString();
     }
 
-    private static void respond(Socket sock, int code, String type, String body) throws Exception {
-        byte[] b = body.getBytes(StandardCharsets.UTF_8);
-        String head = "HTTP/1.1 " + code + (code == 200 ? " OK" : " Not Found") + "\r\n"
-            + "Content-Type: " + type + "\r\n"
-            + "Content-Length: " + b.length + "\r\n"
-            + "Cache-Control: no-store\r\n"
-            + "Connection: close\r\n\r\n";
-        OutputStream out = sock.getOutputStream();
-        out.write(head.getBytes(StandardCharsets.UTF_8));
-        out.write(b);
-        out.flush();
-        sock.close();
+    /** The phone app's own files, plus the few it shares with the tablet's screen. */
+    private static void file(Context c, Socket sock, String name, JSONObject s) throws Exception {
+        String asset = null, type = "application/octet-stream", cache = "no-cache";
+        if (name.isEmpty()) name = "index.html";
+        if (name.matches("(index\\.html|remote\\.css|remote\\.js|icon-(180|512)\\.png|app\\.webmanifest)")) asset = "www/remote/" + name;
+        else if (name.matches("(quran|patterns|icons)\\.js")) asset = "www/" + name;
+        else if (name.matches("fonts/[a-z0-9-]+\\.woff2")) { asset = "www/" + name; cache = "max-age=604800"; }
+        if (asset == null) {
+            respond(sock, 404, "text/plain", "Not found");
+            return;
+        }
+        if (name.endsWith(".html")) type = "text/html; charset=utf-8";
+        else if (name.endsWith(".js")) type = "application/javascript; charset=utf-8";
+        else if (name.endsWith(".css")) type = "text/css; charset=utf-8";
+        else if (name.endsWith(".png")) type = "image/png";
+        else if (name.endsWith(".webmanifest")) type = "application/manifest+json";
+        else if (name.endsWith(".woff2")) type = "font/woff2";
+        byte[] body = Quran.readBytes(c.getAssets().open(asset));
+        if (name.equals("index.html")) {
+            boolean ar = "ar".equals(s.optString("lang"));
+            body = new String(body, StandardCharsets.UTF_8)
+                .replace("lang=\"en\" dir=\"ltr\"", ar ? "lang=\"ar\" dir=\"rtl\"" : "lang=\"en\" dir=\"ltr\"")
+                .getBytes(StandardCharsets.UTF_8);
+        }
+        send(sock, "200 OK", "Content-Type: " + type + "\r\nCache-Control: " + cache + "\r\n", body);
     }
 
-    private static String page(JSONObject s) {
-        boolean ar = "ar".equals(s.optString("lang"));
-        String[] l = ar
-            ? new String[]{"تحكم أذان البيت", "القرآن الكريم", "تشغيل", "إيقاف مؤقت", "السابقة", "التالية", "إيقاف",
-                "الأذكار", "أذكار الصباح", "أذكار المساء", "الأذان", "الأذان مفعّل", "الأذان متوقف", "تجربة الأذان",
-                "إيقاف كل الأصوات", "تعذر الاتصال بالجهاز اللوحي — تأكد أنك على نفس شبكة الواي فاي", "يُشغَّل الآن:", "متوقف مؤقتاً:", "لا شيء يعمل", "يعمل الآن: ", "سورة "}
-            : new String[]{"Home Adhan remote", "Quran", "Play", "Pause", "Previous", "Next", "Stop",
-                "Azkar", "Morning azkar", "Evening azkar", "Adhan", "Adhan is on", "Adhan is off", "Test adhan",
-                "Stop all sound", "Cannot reach the tablet. Are you on the same Wi-Fi?", "Playing:", "Paused:", "Nothing playing", "Now playing: ", "Surah "};
-        StringBuilder js = new StringBuilder("var L=[");
-        for (int i = 0; i < l.length; i++) js.append(i > 0 ? "," : "").append(JSONObject.quote(l[i]));
-        js.append("],AR=").append(ar).append(",BOTH=").append("both".equals(s.optString("lang"))).append(";");
-        return "<!doctype html><html lang='" + (ar ? "ar" : "en") + "' dir='" + (ar ? "rtl" : "ltr") + "'><head><meta charset='utf-8'>"
-            + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            + "<meta name='theme-color' content='#0b2a2a'><title>" + l[0] + "</title><style>"
-            + "body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#0b2a2a,#1f2a55);color:#f3e9d2;padding:18px;min-height:100vh;box-sizing:border-box}"
-            + "h1{font-size:21px;font-weight:600;margin:4px 0 14px;color:#e8c77a}"
-            + ".card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:14px;margin-bottom:14px;backdrop-filter:blur(10px)}"
-            + "h2{font-size:16px;margin:0 0 10px;color:#e8c77a;font-weight:600}"
-            + ".row{display:flex;gap:10px}.row>*{flex:1}"
-            + "button,select{font:inherit;font-size:18px;padding:15px 10px;border-radius:14px;border:1px solid rgba(232,199,122,.35);background:rgba(18,60,58,.8);color:#f3e9d2}"
-            + "select{width:100%;margin-bottom:10px;background:#123c3a}"
-            + "button:active{background:#1d5552}.stop{background:rgba(110,35,35,.8);border-color:#e8907a66}.wide{width:100%}"
-            + ".sw{display:flex;align-items:center;justify-content:space-between;font-size:18px}"
-            + ".sw button{flex:none;min-width:120px}.on{background:#2f8f86}.off{background:rgba(110,35,35,.8)}"
-            + "#now{font-size:15px;color:#cfe;min-height:1.4em;margin:0 2px 10px}#msg{text-align:center;min-height:1.5em;color:#e8c77a}</style></head><body>"
-            + "<h1>" + l[0] + "</h1>"
-            + "<div class='card'><h2>📖 " + l[1] + "</h2><div id='now'></div><select id='surah'></select>"
-            + "<div class='row'><button onclick=\"go('quran?n='+sel.value)\">▶ " + l[2] + "</button><button onclick=\"go('quran_toggle')\">⏯ " + l[3] + "</button></div>"
-            + "<div class='row' style='margin-top:10px'><button onclick=\"go(AR?'quran_prev':'quran_prev')\">" + (ar ? "→ " : "← ") + l[4] + "</button>"
-            + "<button onclick=\"go('quran_next')\">" + l[5] + (ar ? " ←" : " →") + "</button><button class='stop' onclick=\"go('quran_stop')\">■ " + l[6] + "</button></div></div>"
-            + "<div class='card'><h2>🤲 " + l[7] + "</h2><div class='row'><button onclick=\"go('morning')\">☀️ " + l[8] + "</button><button onclick=\"go('evening')\">🌙 " + l[9] + "</button></div></div>"
-            + "<div class='card'><h2>🕌 " + l[10] + "</h2><div class='sw'><span id='adh'></span><button id='adhBtn' onclick='toggleAdhan()'></button></div>"
-            + "<button class='wide' style='margin-top:10px' onclick=\"go('test')\">🔊 " + l[13] + "</button></div>"
-            + "<button class='stop wide' onclick=\"go('stop')\">■ " + l[14] + "</button>"
-            + "<p id='msg'></p><script src='quran.js'></script><script>" + js
-            + "var sel=document.getElementById('surah'),st={};"
-            + "(window.SURAHS||[]).forEach(function(x,i){var o=document.createElement('option');o.value=i+1;o.textContent=(i+1)+'. '+x[AR?0:1]+(BOTH?'  ·  '+x[0]:'');sel.appendChild(o)});"
-            + "function name(n){var x=(window.SURAHS||[])[n-1];return x?L[20]+x[AR?0:1]:n}"
-            + "function show(){var q=st.quran||{},now=document.getElementById('now');"
-            + "now.textContent=q.n?((q.paused?L[17]:L[16])+' '+name(q.n)+(q.reciter?' — '+q.reciter:'')):(st.playing?L[19]+st.playing:L[18]);"
-            + "var on=st.adhanOn!==false,b=document.getElementById('adhBtn');document.getElementById('adh').textContent=on?L[11]:L[12];"
-            + "b.textContent=on?'🔔 ON':'🔕 OFF';b.className=on?'on':'off'}"
-            + "function poll(first){fetch('status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){st=j;"
-            + "if(first&&j.last)sel.value=j.last;show();document.getElementById('msg').textContent=''})"
-            + ".catch(function(){document.getElementById('msg').textContent=L[15]})}"
-            + "function go(c){var m=document.getElementById('msg');m.textContent='…';"
-            + "fetch(c,{cache:'no-store'}).then(function(r){m.textContent=r.ok?'✓':L[15];setTimeout(poll,700);setTimeout(poll,2500)})"
-            + ".catch(function(){m.textContent=L[15]})}"
-            + "function toggleAdhan(){go(st.adhanOn===false?'adhan_on':'adhan_off')}"
-            + "poll(true);setInterval(poll,5000);"
-            + "</script></body></html>";
+    private static void respond(Socket sock, int code, String type, String body) throws Exception {
+        send(sock, code + (code == 200 ? " OK" : " Not Found"), "Content-Type: " + type + "\r\nCache-Control: no-store\r\n",
+            body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void redirect(Socket sock, String to) throws Exception {
+        send(sock, "302 Found", "Location: " + to + "\r\nCache-Control: no-store\r\n", new byte[0]);
+    }
+
+    private static void send(Socket sock, String status, String headers, byte[] body) throws Exception {
+        OutputStream out = sock.getOutputStream();
+        out.write(("HTTP/1.1 " + status + "\r\n" + headers + "Content-Length: " + body.length
+            + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.write(body);
+        out.flush();
+        sock.close();
     }
 }
