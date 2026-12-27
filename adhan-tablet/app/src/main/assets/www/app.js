@@ -380,7 +380,7 @@
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === view); });
     if (view === 'calendar') Calendar.open();
     if (view === 'settings') window.SettingsView.render();
-    if (view === 'quran' && window.QuranView) window.QuranView.open();
+    if ((view === 'quran' || view === 'player') && window.QuranView) window.QuranView.open();
   }
 
   // ---- home: adhan switch, day / night / auto ----------------------------------------
@@ -668,6 +668,29 @@
   };
   $('azkarClose').onclick = function () { Azkar.close(); };
 
+  // ---- phone app: address and QR code ------------------------------------------------------
+
+  function qrSvg(text) {
+    var q = window.qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    return q.createSvgTag({ cellSize: 8, margin: 32, scalable: true });
+  }
+  var Phone = App.Phone = {
+    qrSvg: qrSvg,
+    open: function () {
+      var url = JSON.parse(N.status()).remoteUrl;
+      var on = App.S.remoteOn !== false && url;
+      $('phoneQr').hidden = !on;
+      $('phoneQr').innerHTML = on ? qrSvg(url) : '';
+      $('phoneUrl').textContent = on ? url.replace('http://', '') : t(App.S.remoteOn === false ? 's_remoteOff' : 's_remoteNoWifi');
+      $('phoneOverlay').hidden = false;
+    },
+    close: function () { $('phoneOverlay').hidden = true; }
+  };
+  $('phoneClose').onclick = Phone.close;
+  $('plPhone').onclick = Phone.open;
+
   // ---- messages from Android -----------------------------------------------------------
 
   window.Bayt = {
@@ -680,7 +703,9 @@
       else if (type === 'azkar_play') Azkar.showPlaying(key);
       else if (type === 'azkar_end') Azkar.close(true);
       else if (type === 'quran') { if (window.QuranView) window.QuranView.update(); }
-      else if (type === 'quran_open') show('quran');
+      else if (type === 'quran_open') show('player');
+      else if (type === 'quran_end') { if (App.view === 'player') show('home'); }
+      else if (type === 'show') { Phone.close(); show(key === 'player' ? 'player' : 'home'); }
       else if (type === 'quran_cmd') { if (window.QuranView) window.QuranView.command(key); }
       else if (type === 'reciters') { window.dispatchEvent(new Event('bayt-reciters')); App.S = JSON.parse(N.getSettings()); if (App.view === 'settings') window.SettingsView.render(); }
       else if (type === 'settings') {
@@ -698,6 +723,7 @@
       }
     },
     back: function () {
+      if (!$('phoneOverlay').hidden) { Phone.close(); return true; }
       if (!$('azkarOverlay').hidden) { Azkar.close(); return true; }
       if (!$('adhanOverlay').hidden) { N.stopAudio(); Adhan.close(); return true; }
       if (App.view !== 'home') { show('home'); return true; }

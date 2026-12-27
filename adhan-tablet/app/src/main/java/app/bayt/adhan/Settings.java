@@ -65,7 +65,9 @@ public final class Settings {
             s.put("quranReciterId", "");
             s.put("quranList", "");
             s.put("quranVol", 50);
-            s.put("quranContinue", false);   // play the next surah when one ends
+            s.put("quranContinue", true);    // play the next surah when one ends
+            s.put("quranShuffle", false);
+            s.put("quranRepeat", "off");     // off, all or one
             s.put("quranLast", 1);
             // display
             s.put("lang", "both");          // ar, en, or both (English with Arabic names)
@@ -96,7 +98,7 @@ public final class Settings {
     }
 
     /** Version of the one-time settings fixes; raise it to run them again. */
-    static final int SCHEMA = 11;
+    static final int SCHEMA = 12;
 
     public static synchronized JSONObject load(Context c) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -110,7 +112,8 @@ public final class Settings {
         try {
             JSONObject s = new JSONObject(raw);
             boolean changed = false;
-            if (s.optInt("schema", 0) < SCHEMA) {
+            int schema = s.optInt("schema", 0);
+            if (schema < 11) {
                 // One-time fixes, run before the defaults are filled in below (the defaults used to mark
                 // these fixes as done, so they never ran). 1.11: North America uses ISNA with Hanafi Asr,
                 // the method of the local masjid timetables.
@@ -123,6 +126,9 @@ public final class Settings {
                 JSONArray v = s.optJSONArray("adhanVol");
                 if (v != null && v.toString().equals("[55,70,70,70,70]")) s.put("adhanVol", new JSONArray(new int[]{85, 100, 100, 100, 100}));
                 if (!s.has("adhanSound")) s.put("adhanSound", "builtin");
+            }
+            if (schema < 12) s.put("quranContinue", true); // 1.12: the Quran plays on like a playlist
+            if (schema < SCHEMA) {
                 s.put("schema", SCHEMA);
                 changed = true;
             }

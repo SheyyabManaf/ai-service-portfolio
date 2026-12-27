@@ -9,8 +9,11 @@ An Android app that turns a tablet that is always plugged in into a home prayer 
 - **Hijri calendar** (Umm al-Qura) with Ramadan, the two Eids, Arafah, Ashura, the white days and a
   countdown to the next occasion.
 - **Islamic geometric wallpapers** that change colour with the time of day.
-- **Phone remote**: a small page on the home Wi-Fi with buttons for morning azkar, evening azkar,
-  stop and test.
+- **Quran player**: pick a surah and the now-playing screen opens, with previous, back 10 seconds,
+  play/pause, forward 10 seconds, next, a position bar, shuffle, repeat and volume. Going back to the
+  main screen keeps the recitation on, with a small player bar at the bottom.
+- **Phone app**: any iPhone or Android phone on the home Wi-Fi can control the player, the azkar and
+  the adhan. It is a web app served by the tablet, so there is nothing to download.
 - Night dimming, a burn-in guard, Arabic and English, 12- or 24-hour clock.
 
 Prayer times are calculated on the tablet (no internet needed), with 11 methods including Umm al-Qura,
@@ -35,11 +38,17 @@ Umm al-Qura Isha is 120 minutes after Maghrib, following the official calendar.
      only used when no file is chosen.
 4. Leave the app open. It keeps the screen on and dims it at night.
 
-### Phone remote
+### Phone app
 
-Settings → **التحكم من الجوال** shows an address like `http://192.168.1.42:8765/abc123/`.
-Open it in the phone's browser on the same Wi-Fi and add it to the home screen. Giving the tablet a
-fixed address in the router keeps the link working.
+On the tablet, tap **Phone app** on the Quran player (or open Settings → Phone remote) and scan the
+code with the phone's camera. Then add the page to the home screen: Share → *Add to Home Screen* on
+iPhone, browser menu → *Add to Home screen* on Android.
+
+The tablet answers to the name `bayt.local`, so `http://bayt.local:8765` keeps working when the router
+gives it a new address. Android phones older than version 12 cannot look up such names; for those, use
+the numbered address and give the tablet a fixed address in the router.
+
+Everyone on the Wi-Fi can use the remote. To turn it off, use the switch in Settings → Phone remote.
 
 ## Notes
 
@@ -61,5 +70,6 @@ ANDROID_SDK=/path/to/sdk ./build.sh     # needs platforms/android-34 and build-t
 The first build creates a signing key in `keystore/` (not committed). Keep it: an update must be
 signed with the same key, or the old app has to be uninstalled first (which clears its settings).
 
-`tools/test` compares the prayer times with the Adhan JavaScript library; `tools/preview` renders
+`tools/test` compares the prayer times with the Adhan JavaScript library; `tools/test/player/run.sh` runs
+the Quran player and the phone app's server on a computer and tests them; `tools/preview` renders
 the interface in a browser with sample data.

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bayt</title>
+<meta name="apple-mobile-web-app-title" content="Bayt">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#071a1c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="remote.css">
+</head>
+<body>
+<div id="offline" role="alert" hidden></div>
+
+<main id="player" class="tab">
+  <div id="art"><span id="artName" lang="ar" dir="rtl"></span></div>
+  <div class="titles">
+    <div id="state"></div>
+    <h1 id="name"></h1>
+    <div id="reciter"></div>
+  </div>
+  <div class="seek" dir="ltr">
+    <input id="seek" type="range" min="0" max="1" step="1" value="0">
+    <span id="pos"></span><span id="dur"></span>
+  </div>
+  <div class="ctl" dir="ltr">
+    <button id="prev" data-icon="prev"></button>
+    <button id="back10" data-icon="back10"></button>
+    <button id="toggle" class="main"></button>
+    <button id="fwd10" data-icon="fwd10"></button>
+    <button id="next" data-icon="next"></button>
+  </div>
+  <div class="modes" dir="ltr">
+    <button id="shuffle" data-icon="shuffle"></button>
+    <i data-icon="volume"></i>
+    <input id="vol" type="range" min="5" max="100" step="5">
+    <button id="repeat"></button>
+  </div>
+</main>
+
+<section id="surahs" class="tab" hidden>
+  <div class="searchRow"><input id="search" type="search" autocomplete="off" autocorrect="off"></div>
+  <ol id="list"></ol>
+  <p id="none" hidden></p>
+</section>
+
+<section id="tablet" class="tab" hidden>
+  <div id="install" hidden><p id="installText"></p><button id="installClose"></button></div>
+  <h2 data-s="screen"></h2>
+  <div class="pair">
+    <button class="big" data-cmd="screen_home"><i data-icon="home"></i><span data-s="showHome"></span></button>
+    <button class="big" data-cmd="screen_player"><i data-icon="play"></i><span data-s="showPlayer"></span></button>
+  </div>
+  <h2 data-s="azkar"></h2>
+  <div class="pair">
+    <button class="big" data-cmd="morning"><span data-s="morning"></span></button>
+    <button class="big" data-cmd="evening"><span data-s="evening"></span></button>
+  </div>
+  <h2 data-s="adhan"></h2>
+  <button id="adhan" class="line" role="switch"><span data-s="adhanAll"></span><span class="knob"></span></button>
+  <button class="line" data-cmd="test"><span data-s="test"></span></button>
+  <button class="line stop" data-cmd="stop"><i data-icon="stop"></i><span data-s="stopAll"></span></button>
+</section>
+
+<div id="mini" hidden>
+  <button id="miniOpen"><span id="miniName"></span><span id="miniState"></span></button>
+  <button id="miniToggle"></button>
+</div>
+
+<nav>
+  <button data-tab="player"><i data-icon="play"></i><span data-s="tabPlayer"></span></button>
+  <button data-tab="surahs"><i data-icon="list"></i><span data-s="tabSurahs"></span></button>
+  <button data-tab="tablet"><i data-icon="tablet"></i><span data-s="tabTablet"></span></button>
+</nav>
+
+<script src="icons.js"></script>
+<script src="patterns.js"></script>
+<script src="quran.js"></script>
+<script src="remote.js"></script>
+</body>
+</html>

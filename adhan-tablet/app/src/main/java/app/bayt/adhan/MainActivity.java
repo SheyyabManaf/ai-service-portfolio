@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Actions.ytQuranState = "{}"; // a new page has no YouTube player yet
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -407,9 +408,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void quran(String action, int n) {
-            if ("play".equals(action)) {
-                try { Settings.merge(MainActivity.this, new JSONObject().put("quranLast", n)); } catch (Exception ignored) { }
-            }
             QuranService.send(MainActivity.this, action, n);
         }
 
@@ -417,7 +415,19 @@ public class MainActivity extends Activity {
         public void quranReport(String json) { Actions.ytQuranState = json; }
 
         @JavascriptInterface
-        public String quranState() { return QuranService.state(MainActivity.this); }
+        public String quranState() { return Actions.quranState(MainActivity.this).toString(); }
+
+        @JavascriptInterface
+        public int quranStep(int n, int dir, boolean auto) { return Actions.quranStep(MainActivity.this, n, dir, auto); }
+
+        @JavascriptInterface
+        public void quranVolume(int pct) { Actions.quranVolume(MainActivity.this, pct); }
+
+        @JavascriptInterface
+        public void quranShuffle(boolean on) { Actions.quranOption(MainActivity.this, "quranShuffle", on); }
+
+        @JavascriptInterface
+        public void quranRepeat(String mode) { Actions.quranOption(MainActivity.this, "quranRepeat", mode); }
 
         /** Cached reciter list; also refreshes it in the background and sends "reciters" when done. */
         @JavascriptInterface
@@ -542,7 +552,8 @@ public class MainActivity extends Activity {
                 o.put("battery", pm.isIgnoringBatteryOptimizations(getPackageName()));
                 o.put("home", getPackageManager().getComponentEnabledSetting(homeAlias())
                     == PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
-                o.put("remoteUrl", RemoteServer.url(c));
+                o.put("remoteUrl", RemoteServer.url());
+                o.put("remoteName", RemoteServer.nameUrl());
                 o.put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
                 o.put("android", Build.VERSION.RELEASE);
             } catch (Exception ignored) { }

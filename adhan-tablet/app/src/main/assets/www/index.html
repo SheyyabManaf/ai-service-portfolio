@@ -51,6 +51,7 @@
   </section>
 
   <footer id="dhikr"></footer>
+  <div class="mini glass" id="homeMini" hidden></div>
 </main>
 
 <section id="calendar" class="view panel">
@@ -79,26 +80,47 @@
     <span id="qReciter" class="mono"></span>
   </header>
   <div class="qBody">
-    <div class="qNow glass">
-      <div id="qVideo" hidden><div id="qYt"></div></div>
-      <div id="qState" class="ovSmall"></div>
-      <div id="qName" class="ovBig small"></div>
-      <div id="qNameAr" class="arSub" hidden></div>
-      <div class="qCtl">
-        <button id="qPrev" aria-label="previous"></button>
-        <button id="qToggle" class="qMain"></button>
-        <button id="qNext" aria-label="next"></button>
-      </div>
-      <button id="qStop" class="stopBtn" data-t="stop"></button>
-      <p id="qMsg" class="help"></p>
+    <div class="qSearch">
+      <input id="qSearch" type="search" autocomplete="off">
+      <div class="seg" id="qLangSeg"><button data-ql="en">English</button><button data-ql="ar">عربي</button></div>
     </div>
-    <div class="qSide">
-      <div class="qSearch">
-        <input id="qSearch" type="search" autocomplete="off">
-        <div class="seg" id="qLangSeg"><button data-ql="en">English</button><button data-ql="ar">عربي</button></div>
+    <div id="qList"></div>
+    <p id="qNone" class="help" hidden></p>
+    <div class="mini glass" hidden></div>
+  </div>
+</section>
+
+<section id="player" class="view panel">
+  <header class="bar">
+    <button class="act withIcon" data-go="home"><i data-icon="home"></i><span data-t="mainScreen"></span></button>
+    <span class="toolGap"></span>
+    <button class="act withIcon" id="plPhone"><i data-icon="phone"></i><span data-t="phoneApp"></span></button>
+    <button class="act withIcon" data-go="quran"><i data-icon="list"></i><span data-t="allSurahs"></span></button>
+  </header>
+  <div class="plBody">
+    <div id="plArt"><div id="plArtName" lang="ar" dir="rtl"></div><div id="qVideo" hidden><div id="qYt"></div></div></div>
+    <div class="plMain">
+      <div id="plState"></div>
+      <h2 id="plName"></h2>
+      <div id="plReciter"></div>
+      <div class="plSeek" dir="ltr">
+        <input id="plSeek" type="range" min="0" max="1" step="1" value="0">
+        <span id="plPos"></span><span id="plDur"></span>
       </div>
-      <div id="qList"></div>
-      <p id="qNone" class="help" hidden></p>
+      <div class="plCtl" dir="ltr">
+        <button id="plShuffle" class="mode" data-icon="shuffle"></button>
+        <button id="plPrev" data-icon="prev"></button>
+        <button id="plBack" data-icon="back10"></button>
+        <button id="plToggle" class="main"></button>
+        <button id="plFwd" data-icon="fwd10"></button>
+        <button id="plNext" data-icon="next"></button>
+        <button id="plRepeat" class="mode"></button>
+      </div>
+      <div class="plFoot" dir="ltr">
+        <i data-icon="volume"></i><input id="plVol" type="range" min="5" max="100" step="5">
+        <button id="plStop" class="act withIcon"><i data-icon="stop"></i><span data-t="stop"></span></button>
+      </div>
+      <p id="qMsg" class="help" role="status"></p>
     </div>
   </div>
 </section>
@@ -135,6 +157,19 @@
   </div>
 </div>
 
+<div id="phoneOverlay" class="overlay" hidden>
+  <div class="ovInner phoneCard">
+    <h2 data-t="phoneApp"></h2>
+    <p data-t="ph_scan"></p>
+    <div id="phoneQr"></div>
+    <p id="phoneUrl" class="remoteUrl" dir="ltr"></p>
+    <p class="help" data-t="ph_add"></p>
+    <button id="phoneClose" class="stopBtn" data-t="close"></button>
+  </div>
+</div>
+
+<script src="icons.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="i18n.js"></script>
 <script src="hijri.js"></script>
 <script src="patterns.js"></script>

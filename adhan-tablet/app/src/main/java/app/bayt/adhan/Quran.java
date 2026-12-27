@@ -198,12 +198,16 @@ public final class Quran {
     }
 
     static String readAll(InputStream in) throws Exception {
+        return new String(readBytes(in), StandardCharsets.UTF_8);
+    }
+
+    static byte[] readBytes(InputStream in) throws Exception {
         try {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             int n;
             while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-            return new String(b.toByteArray(), StandardCharsets.UTF_8);
+            return b.toByteArray();
         } finally {
             in.close();
         }

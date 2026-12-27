@@ -23,6 +23,14 @@ const shots = [
   { name: 'azkar-file', time: '2026-12-24T06:05:00+03:00', S: { morningUri: 'content://demo', morningName: 'azkar-sabah.mp3' }, act: "Bayt.onNative('azkar_play','morning')" },
   { name: 'settings-azkar-file', time: '2026-12-24T10:00:00+03:00', S: { morningUri: 'content://demo', morningName: 'azkar-sabah.mp3' }, act: "App.show('settings'); document.querySelectorAll('.card h3')[4].scrollIntoView()" },
   { name: 'quran', time: '2026-12-24T10:00:00+03:00', act: "Native.quran('play',18); App.show('quran')" },
+  { name: 'quran-list-playing', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "Native.quran('play',18); App.show('quran')" },
+  { name: 'player', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both', quranRepeat: 'all' }, act: "App.show('quran'); document.querySelector('[data-surah=\"18\"]').click()" },
+  { name: 'player-ar', time: '2026-12-24T10:00:00+03:00', S: { lang: 'ar' }, act: "Native.quran('play',36); App.show('player')" },
+  { name: 'player-portrait', time: '2026-12-24T10:00:00+03:00', w: 800, h: 1280, S: { lang: 'both' }, act: "Native.quran('play',55); App.show('player')" },
+  { name: 'home-playing', time: '2026-12-24T15:05:00+03:00', S: { lang: 'both' }, act: "Native.quran('play',18); Bayt.onNative('quran','')" },
+  { name: 'home-playing-portrait', time: '2026-12-24T15:05:00+03:00', w: 800, h: 1280, S: { lang: 'both' }, act: "Native.quran('play',18); Bayt.onNative('quran','')" },
+  { name: 'phone-code', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('player'); App.Phone.open()" },
+  { name: 'settings-remote', time: '2026-12-24T10:00:00+03:00', S: { lang: 'both' }, act: "App.show('settings'); document.querySelector('.remoteQr').scrollIntoView({ block: 'center' })" },
   { name: 'home-dayTheme', time: '2026-12-24T21:00:00+03:00', S: { themeMode: 'day', adhanMaster: false, nightDim: false } },
   { name: 'settings-quran', time: '2026-12-24T10:00:00+03:00', act: "App.show('settings'); document.querySelectorAll('.card h3')[5].scrollIntoView()" },
   { name: 'home-both', time: '2026-12-24T15:05:00+03:00', S: { lang: 'both' } },
@@ -38,7 +46,7 @@ const shots = [
   const browser = await chromium.launch();
   const errors = [];
   for (const s of shots) {
-    if (only && s.name !== only) continue;
+    if (only && !only.split(',').includes(s.name)) continue;
     const ctx = await browser.newContext({ viewport: { width: s.w || 1280, height: s.h || 800 }, timezoneId: 'Asia/Riyadh', locale: 'ar-SA' });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(s.name + ': ' + e.message));
